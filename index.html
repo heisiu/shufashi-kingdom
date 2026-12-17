@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<title>真鐸物語</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+html,body{height:100%}
+body{font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;background:#1f2a44;color:#3b210c;-webkit-tap-highlight-color:transparent}
+.wood{background:linear-gradient(#7a4a24,#5b3416);border:3px solid #3b210c;box-shadow:inset 0 2px 0 #a86a3a,0 4px 0 #2a1607;color:#ffe6a8}
+.parch{background:linear-gradient(#fbf1d6,#efdcae);border:3px solid #8a5a2b;box-shadow:0 6px 0 #5b3416;border-radius:18px}
+.btn-gold{background:linear-gradient(#ffd75a,#e8a91a);border:3px solid #7a4a10;box-shadow:0 4px 0 #5b3416;color:#3b210c;font-weight:800;border-radius:14px;transition:transform .05s}
+.btn-gold:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #5b3416}
+.btn-gold:disabled{filter:grayscale(.9);opacity:.55}
+.btn-wood{background:linear-gradient(#8a5a2b,#6b4020);border:3px solid #3b210c;color:#ffe6a8;font-weight:700;border-radius:12px;box-shadow:0 3px 0 #2a1607}
+.pick{background:#fff8e6;border:3px solid #c9a56b;color:#5b3416;font-weight:700;border-radius:12px}
+.pick.on{background:#ffd75a;border-color:#7a4a10;box-shadow:inset 0 0 0 2px #fff}
+.pick:disabled{opacity:.45}
+.screen{display:none}.screen.active{display:flex}
+.sprite{background-repeat:no-repeat;image-rendering:pixelated;background-color:#cfe8c4}
+.bubble{position:relative;background:#fffdf5;border:3px solid #5b3416;border-radius:16px}
+.bubble:after{content:"";position:absolute;left:-14px;bottom:18px;border:8px solid transparent;border-right-color:#5b3416}
+.lock{position:absolute;top:6px;right:8px;font-size:12px;background:#3b210c;color:#ffe6a8;border-radius:8px;padding:1px 6px}
+.plot{position:relative;background:rgba(120,72,32,.18);border:2px dashed rgba(255,240,200,.9);border-radius:10px;color:#ffe6a8;font-weight:800;display:flex;align-items:center;justify-content:center}
+.plot.dry::after{content:"💧";position:absolute;top:-6px;right:-6px;font-size:.85rem;background:#fffdf5;border:2px solid #5b3416;border-radius:999px;width:1.5rem;height:1.5rem;display:flex;align-items:center;justify-content:center;animation:bob 1.2s ease-in-out infinite}
+.plot.wet{box-shadow:inset 0 0 0 3px rgba(120,190,255,.7)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.plot:active{background:rgba(255,215,90,.4)}
+.plot.locked{background:rgba(30,20,10,.5);border-style:solid;border-color:rgba(0,0,0,.35);font-size:1.1rem}
+.plot.tilled{background:repeating-linear-gradient(0deg,#6b3f1d 0 6px,#59321500 6px 8px),#7a4a24;border:2px solid #3b210c}
+.plot.planted{background-color:#7a4a24;border:2px solid #3b210c;background-repeat:no-repeat;image-rendering:pixelated;font-size:1.6rem}
+.plot.saving{opacity:.6}
+.plot.ripe{box-shadow:0 0 0 3px #ffd75a,0 0 12px 3px rgba(255,215,90,.9);animation:glow 1.4s ease-in-out infinite}
+.plot.ripe::after{content:"✨";position:absolute;top:-8px;right:-6px;font-size:1rem}
+@keyframes glow{0%,100%{box-shadow:0 0 0 3px #ffd75a,0 0 6px 2px rgba(255,215,90,.6)}50%{box-shadow:0 0 0 3px #ffd75a,0 0 16px 5px rgba(255,215,90,1)}}
+.seedSp{background-repeat:no-repeat;image-rendering:pixelated;background-color:#e9d3a0}
+.nofarm .plot{background:#8a5a2b;border-color:#5b3416}
+.nofarm .plot.locked{background:#4a3a2a}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .25s ease-out}
+</style>
+</head>
+<body>
+<button id="soundBtn" class="btn-wood fixed z-50 px-3 py-2 text-sm" style="top:calc(env(safe-area-inset-top) + 10px);left:10px">🔇 讀音：關</button>
+
+<div id="app" class="max-w-md mx-auto min-h-full relative">
+
+  <!-- 開場 -->
+  <section id="s-title" class="screen active flex-col items-center justify-between min-h-screen px-5 pb-10 pt-24"
+    style="background:url('https://heisiu.github.io/shufashi-kingdom/img/scene/title.webp') center/cover,linear-gradient(#f9c76b,#7cc06a 60%,#3d7a3a)">
+    <div class="text-center pop">
+      <h1 class="text-5xl font-black tracking-widest" style="color:#ffe27a;text-shadow:0 4px 0 #5b3416,0 0 12px #3b210c">真鐸物語</h1>
+      <p class="mt-3 text-lg font-bold text-white" style="text-shadow:0 2px 3px #000">同流浪數學巫師一齊種田計數！</p>
+    </div>
+    <button id="startBtn" class="btn-gold w-full py-4 text-2xl">開始冒險</button>
+  </section>
+
+  <!-- 登入 -->
+  <section id="s-login" class="screen flex-col min-h-screen px-4 pt-16 pb-6 gap-4">
+    <div class="parch p-4">
+      <h2 class="text-2xl font-black mb-1">登入王國</h2>
+      <p class="text-sm text-amber-900 read-target">請揀你嘅年級、班別同學號，然後撳「登入」。</p>
+      <h3 class="font-bold mt-3 mb-2">年級</h3>
+      <div id="gradeRow" class="grid grid-cols-6 gap-2"></div>
+      <h3 class="font-bold mt-4 mb-2">班別</h3>
+      <div id="classRow" class="grid grid-cols-3 gap-3"></div>
+      <h3 class="font-bold mt-4 mb-2">學號</h3>
+      <div id="noGrid" class="grid grid-cols-8 gap-1.5"></div>
+    </div>
+    <div class="wood rounded-2xl p-3 flex items-center justify-between">
+      <span id="loginSummary" class="text-lg font-bold">未揀班別同學號</span>
+      <button id="loginBtn" class="btn-gold px-6 py-2 text-xl" disabled>登入</button>
+    </div>
+    <p id="loginErr" class="hidden parch p-3 text-red-700 font-bold text-center"></p>
+  </section>
+
+  <!-- 建立角色 -->
+  <section id="s-create" class="screen flex-col min-h-screen px-4 pt-16 pb-6 gap-4">
+    <div class="parch p-4">
+      <h2 id="createTitle" class="text-2xl font-black mb-1">揀你嘅角色</h2>
+      <p class="text-sm text-amber-900">揀一個你鍾意嘅角色，再砌一個暱稱。</p>
+      <div id="charGrid" class="grid grid-cols-4 gap-2 mt-3"></div>
+    </div>
+    <div class="parch p-4">
+      <h3 class="font-bold mb-2">暱稱（第一部分）</h3>
+      <div id="adjRow" class="flex flex-wrap gap-2"></div>
+      <h3 class="font-bold mt-3 mb-2">暱稱（第二部分）</h3>
+      <div id="nounRow" class="flex flex-wrap gap-2"></div>
+    </div>
+    <div class="wood rounded-2xl p-3 flex items-center gap-3">
+      <div id="previewAvatar" class="w-14 h-14 rounded-xl sprite border-2 border-amber-200 shrink-0"></div>
+      <div class="flex-1 min-w-0">
+        <div id="previewSeat" class="text-sm opacity-80"></div>
+        <div id="previewNick" class="font-black text-lg truncate">未揀暱稱</div>
+      </div>
+      <button id="createBtn" class="btn-gold px-4 py-2 text-lg" disabled>確認</button>
+    </div>
+    <button id="createCancel" class="hidden btn-wood py-2">返回</button>
+    <p id="createErr" class="hidden parch p-3 text-red-700 font-bold text-center"></p>
+  </section>
+
+  <!-- 主畫面 -->
+  <section id="s-home" class="screen flex-col min-h-screen">
+    <header class="wood rounded-b-2xl px-3 pt-14 pb-3">
+      <div class="flex items-center gap-3">
+        <div id="homeAvatar" class="w-14 h-14 rounded-xl sprite border-2 border-amber-200 shrink-0"></div>
+        <div class="flex-1 min-w-0">
+          <div id="homeSeat" class="text-sm opacity-80"></div>
+          <div id="homeNick" class="font-black text-xl truncate"></div>
+          <div id="homeWear" class="text-sm truncate opacity-90"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-3 text-center font-bold">
+        <div class="bg-black/25 rounded-lg py-1">🪙 <span id="rGold">0</span></div>
+        <div class="bg-black/25 rounded-lg py-1">💎 <span id="rGem">0</span></div>
+        <div class="bg-black/25 rounded-lg py-1">📜 <span id="rHint">0</span></div>
+      </div>
+    </header>
+    <div class="flex-1 relative px-4 py-5"
+      style="background:url('https://heisiu.github.io/shufashi-kingdom/img/scene/village.webp') center/cover,linear-gradient(#9fd4f0,#8bc46a 45%,#5c9a45)">
+      <div class="flex items-end gap-3 mb-5">
+        <div id="wizardBox" class="w-24 h-28 shrink-0 flex items-end justify-center"></div>
+        <div class="bubble p-3 flex-1 text-base font-bold pop" id="wizardSay"></div>
+      </div>
+      <div id="menuGrid" class="grid grid-cols-3 gap-3"></div>
+      <div class="grid grid-cols-2 gap-3 mt-6">
+        <button id="editCharBtn" class="btn-wood py-2">換角色／暱稱</button>
+        <button id="logoutBtn" class="btn-wood py-2">登出</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 農田 -->
+  <section id="s-farm" class="screen flex-col min-h-screen">
+    <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-2">
+      <button id="farmBack" class="btn-wood px-3 py-2 text-sm shrink-0">← 返村莊</button>
+      <div class="flex-1 font-black text-xl text-center">我嘅農田</div>
+      <div class="bg-black/25 rounded-lg px-2 py-1 font-bold shrink-0">🪙 <span id="fGold">0</span></div>
+    </header>
+    <div class="flex-1 flex flex-col items-center px-3 py-3 gap-3">
+      <div id="farmStage" class="relative rounded-2xl overflow-hidden border-4"
+        style="width:min(100%,calc(68vh * 0.5625));aspect-ratio:9/16;border-color:#3b210c;background:linear-gradient(#9fd4f0,#8bc46a 25%,#6aa84f)">
+        <img id="farmImg" alt="農田" class="absolute inset-0 w-full h-full object-cover" style="image-rendering:pixelated">
+        <div id="plotGrid" class="absolute grid"></div>
+      </div>
+      <div class="parch p-3 w-full flex items-center gap-3">
+        <span class="text-4xl shrink-0">🧙‍♂️</span>
+        <p id="farmSay" class="font-bold"></p>
+      </div>
+      <div class="parch p-3 w-full">
+        <h3 class="font-black mb-2">🎒 背包（作物）</h3>
+        <div id="farmBag" class="grid grid-cols-4 gap-2"></div>
+        <h3 class="font-black mt-3 mb-2">🌱 背包（種子）</h3>
+        <div id="farmSeeds" class="grid grid-cols-4 gap-2"></div>
+        <h3 class="font-black mt-3 mb-2">🧰 背包（道具）</h3>
+        <div id="farmTools" class="grid grid-cols-3 gap-2"></div>
+        <h3 class="font-black mt-3 mb-2">👕 背包（外觀）</h3>
+        <div id="farmOutfits" class="grid grid-cols-4 gap-2"></div>
+      </div>
+      <button id="shipBtn" class="btn-gold w-full py-3 text-xl">📦 出貨箱：賣作物</button>
+      <button id="testGrow" class="hidden btn-wood w-full py-2">🧪 測試用：淋咗水嘅作物長大一格</button>
+    </div>
+  </section>
+
+  <!-- 商店 -->
+  <section id="s-shop" class="screen flex-col min-h-screen">
+    <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-2">
+      <button id="shopBack" class="btn-wood px-3 py-2 text-sm shrink-0">← 返村莊</button>
+      <div class="flex-1 font-black text-xl text-center">村莊商店</div>
+      <div class="bg-black/25 rounded-lg px-2 py-1 font-bold shrink-0">🪙 <span id="sGold">0</span></div>
+    </header>
+    <div class="flex-1 flex flex-col px-3 py-4 gap-3" style="background:linear-gradient(#f3d9a4,#d9b071)">
+      <div class="parch p-3 flex items-center gap-3">
+        <span class="text-4xl shrink-0">🧑‍🌾</span>
+        <p id="shopSay" class="font-bold"></p>
+      </div>
+      <div class="parch p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-black text-lg">🌱 種子</h3>
+          <span class="text-xs text-amber-900">買到嘅種子會放入背包</span>
+        </div>
+        <div id="seedList" class="flex flex-col gap-2"></div>
+      </div>
+      <div class="parch p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-black text-lg">🧰 道具</h3>
+          <span class="text-xs text-amber-900">買到嘅道具會放入背包</span>
+        </div>
+        <div id="toolList" class="flex flex-col gap-2"></div>
+        <p class="text-xs text-amber-900 mt-2">道具只係幫手，唔可以跳過題目。使用方法之後先開放。</p>
+      </div>
+      <div class="parch p-3">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-black text-lg">👕 外觀</h3>
+          <span class="text-xs text-amber-900">買到嘅外觀會放入背包</span>
+        </div>
+        <p id="wearNow" class="text-sm font-bold mb-2"></p>
+        <div id="outfitList" class="flex flex-col gap-2"></div>
+        <p class="text-xs text-amber-900 mt-2">外觀只係靚，唔會幫你跳過題目或者加分。</p>
+      </div>
+      <div class="parch p-3 flex items-center justify-between">
+        <span class="font-black text-lg">你而家有</span>
+        <span class="font-black text-2xl">🪙 <span id="sGold2">0</span> 金幣</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="busy" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center">
+  <div class="parch px-6 py-5 text-center font-bold text-lg"><div class="text-4xl mb-2 animate-bounce">🧙</div><span id="busyText">連接緊王國……</span></div>
+</div>
+<div id="seedModal" class="hidden fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-3">
+  <div class="parch p-4 w-full max-w-md pop">
+    <h3 class="text-xl font-black mb-1">揀種子播種</h3>
+    <p class="text-sm text-amber-900 mb-3">揀一種作物種落呢格田，會用一粒種子。</p>
+    <p id="seedNone" class="hidden bg-amber-100 border-2 border-amber-700 rounded-xl p-2 mb-3 font-bold text-center">你冇種子喇！返村莊去商店買啦。</p>
+    <div id="seedGrid" class="grid grid-cols-2 gap-3"></div>
+    <button id="seedCancel" class="btn-wood w-full py-2 mt-4">取消</button>
+  </div>
+</div>
+<div id="shipModal" class="hidden fixed inset-0 z-40 bg-black/60 flex items-end sm:items-center justify-center p-3">
+  <div class="parch p-4 w-full max-w-md pop">
+    <h3 class="text-xl font-black mb-1">📦 出貨箱</h3>
+    <p class="text-sm text-amber-900 mb-3">揀每種作物要賣幾多個。每次出貨最多賺 500 金幣。</p>
+        <div class="grid grid-cols-[1.4fr_.8fr_.8fr_1.6fr] gap-1 text-xs font-black text-amber-900 border-b-2 border-amber-700 pb-1">
+      <span>作物</span><span class="text-center">背包</span><span class="text-center">單價</span><span class="text-center">賣出數量</span>
+    </div>
+    <div id="shipBody"></div>
+    <div class="flex items-center justify-between mt-3 border-t-2 border-amber-700 pt-2">
+      <span class="font-black text-lg">總價（自己計）</span>
+      <span class="font-black text-2xl">🪙 <span id="shipTotal">？</span></span>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mt-4">
+      <button id="shipCancel" class="btn-wood py-2">取消</button>
+      <button id="shipSell" class="btn-gold py-2 text-lg" disabled>我計好總價</button>
+    </div>
+  </div>
+</div>
+
+<!-- 錯題本 -->
+<section id="s-wrong" class="screen flex-col min-h-screen">
+  <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-3">
+    <button id="wrongBack" class="btn-wood px-3 py-2 text-sm">← 返村莊</button>
+    <div class="flex-1"><div class="font-black text-xl">📕 錯題本</div><div class="text-sm opacity-80">隔日再答啱兩次先移走</div></div>
+  </header>
+  <div class="flex-1 px-4 py-4 overflow-auto" style="background:linear-gradient(#fbf1d6,#efdcae)">
+    <div class="flex items-end gap-3 mb-4">
+      <div class="text-5xl">🎒</div>
+      <div class="bubble p-3 flex-1 font-bold" id="wrongSay">小學徒：呢啲係你之前答錯嘅題，我陪你溫習！</div>
+    </div>
+    <div id="wrongList" class="flex flex-col gap-3"></div>
+    <div class="parch p-3 mt-4">
+      <div class="font-black mb-1">課題掌握度</div>
+      <div id="masteryBox" class="text-sm"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 礦洞 -->
+<section id="s-mine" class="screen flex-col min-h-screen">
+  <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-3">
+    <button id="mineBack" class="btn-wood px-3 py-2 text-sm">← 返村莊</button>
+    <div class="flex-1"><div class="font-black text-xl">⛏️ 礦洞</div><div class="text-sm opacity-80">每層一題 · 第5層有寶箱鎖</div></div>
+    <div class="font-bold">💎 <span id="mGem">0</span></div>
+  </header>
+  <div class="flex-1 px-4 py-4" style="background:linear-gradient(#2a2035,#1a1520)">
+    <p class="text-amber-100 font-bold mb-3" id="mineSay">準備進入礦洞。答啱先可以落下一層；答錯唔扣嘢，題目入錯題本。</p>
+    <div id="mineFloors" class="grid grid-cols-1 gap-2 mb-4"></div>
+    <div class="parch p-3">
+      <div class="font-black mb-2">而家：第 <span id="mineFloor">0</span> / 5 層</div>
+      <div id="mineRewardHint" class="text-sm text-amber-900 mb-3"></div>
+      <button id="mineGo" class="btn-gold w-full py-3 text-lg">開始／下一層</button>
+      <button id="mineLamp" class="btn-wood w-full py-2 mt-2 text-sm">🏮 用礦燈睇下一層獎勵</button>
+    </div>
+  </div>
+</section>
+
+<!-- 巫師黑板 -->
+<section id="s-board" class="screen flex-col min-h-screen">
+  <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-3">
+    <button id="boardBack" class="btn-wood px-3 py-2 text-sm">← 返村莊</button>
+    <div class="flex-1"><div class="font-black text-xl">🧙 捉師父錯</div><div class="text-sm opacity-80">搵出算式邊一步錯咗</div></div>
+  </header>
+  <div class="flex-1 px-4 py-4" style="background:linear-gradient(#3a4a3a,#2a3a2a)">
+    <div class="flex items-end gap-3 mb-4">
+      <div class="text-5xl">🧙‍♂️</div>
+      <div class="bubble p-3 flex-1 font-bold" id="boardSay">嘿嘿，我寫咗一條算式……入面有一步唔啱，你搵唔搵到？</div>
+    </div>
+    <div class="parch p-4">
+      <div id="boardSteps" class="flex flex-col gap-2 mb-4"></div>
+      <button id="boardNew" class="btn-gold w-full py-3">再嚟一題</button>
+    </div>
+  </div>
+</section>
+
+<!-- 單人遠征 -->
+<section id="s-exped" class="screen flex-col min-h-screen">
+  <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-3">
+    <button id="expedBack" class="btn-wood px-3 py-2 text-sm">← 返村莊</button>
+    <div class="flex-1"><div class="font-black text-xl">🗺️ 單人遠征</div><div class="text-sm opacity-80">同 NPC 小學徒一齊闖 5 關</div></div>
+  </header>
+  <div class="flex-1 px-4 py-4" style="background:linear-gradient(#cfe8c4,#8bc46a)">
+    <div class="flex items-end gap-3 mb-4">
+      <div class="text-5xl">🎒</div>
+      <div class="bubble p-3 flex-1 font-bold" id="expedSay">小學徒：我哋一齊去遠征啦！有 5 關，答錯唔扣資源。</div>
+    </div>
+    <div id="expedStages" class="grid grid-cols-5 gap-2 mb-4"></div>
+    <div class="parch p-3">
+      <div class="font-black mb-2">進度：第 <span id="expedStage">0</span> / 5 關</div>
+      <button id="expedGo" class="btn-gold w-full py-3 text-lg">開始／下一關</button>
+      <button id="expedQuit" class="btn-wood w-full py-2 mt-2">結束遠征</button>
+    </div>
+  </div>
+</section>
+
+<!-- 老師後台（示意） -->
+<section id="s-teacher" class="screen flex-col min-h-screen">
+  <header class="wood rounded-b-2xl px-3 pt-14 pb-3 flex items-center gap-3">
+    <button id="teacherBack" class="btn-wood px-3 py-2 text-sm">← 返回</button>
+    <div class="flex-1"><div class="font-black text-xl">📋 老師後台（示意）</div><div class="text-sm opacity-80">未接老師帳戶前只顯示已登入學生自己的資料</div></div>
+  </header>
+  <div class="flex-1 px-4 py-4 overflow-auto" style="background:#eef2ff">
+    <div class="parch p-3 mb-3" style="border:4px solid #b91c1c">
+      <p class="font-black" style="color:#991b1b">注意：此頁為第5段示意版。Firebase 規則下學生不能讀其他學生資料。正式老師登入尚未接上，不會列出全班真實名單。</p>
+    </div>
+    <div id="teacherGate" class="parch p-4 mb-3">
+      <label class="font-bold block mb-1">後台通行碼（示意，非正式帳戶）</label>
+      <input id="teacherPw" type="password" class="w-full pick px-3 py-2 mb-2" placeholder="輸入通行碼" />
+      <button id="teacherUnlock" class="btn-gold w-full py-2">進入</button>
+      <p class="text-xs mt-2 text-amber-900">示意碼：chuntok-demo（僅解鎖本頁介面；仍無法突破 Firebase 讀取他人資料）</p>
+    </div>
+    <div id="teacherPanel" class="hidden">
+      <div class="parch p-3 mb-3">
+        <div class="font-black mb-2">季節／課題設定（預留）</div>
+        <label class="text-sm">目前季節單元</label>
+        <select id="seasonTopic" class="pick w-full py-2 mb-2">
+          <option value="frac_mul">分數乘法</option>
+          <option value="frac_div">分數除法</option>
+          <option value="dec_mul">小數乘法</option>
+          <option value="dec_div">小數除法</option>
+        </select>
+        <label class="text-sm">課堂模式</label>
+        <select id="classMode" class="pick w-full py-2">
+          <option>自由練習</option>
+          <option>課堂代碼（預留）</option>
+          <option>前後測（預留）</option>
+        </select>
+        <button id="saveSeason" class="btn-wood w-full py-2 mt-2">儲存設定（本機）</button>
+      </div>
+      <div class="parch p-3 mb-3">
+        <div class="font-black mb-2">數據檢視（目前登入學生）</div>
+        <div id="teacherData" class="text-sm whitespace-pre-wrap"></div>
+        <button id="exportCsv" class="btn-gold w-full py-2 mt-2">匯出 CSV（Excel 可開）</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="qModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-3">
+  <div class="parch p-4 w-full max-w-md pop">
+    <div class="flex items-center justify-between mb-1">
+      <h3 class="text-xl font-black" id="qTitle">數學題</h3>
+      <span class="text-xs font-bold bg-amber-200 px-2 py-1 rounded-lg" id="qMeta"></span>
+    </div>
+    <p class="text-sm text-amber-900 mb-2" id="qWhy"></p>
+    <p class="text-2xl font-black text-center my-4 leading-snug whitespace-pre-line" id="qText"></p>
+    <div id="qHintBox" class="hidden bg-amber-100 border-2 border-amber-700 rounded-xl p-2 mb-3 text-sm font-bold"></div>
+    <div id="qChoices" class="grid grid-cols-2 gap-3"></div>
+    <div class="grid grid-cols-2 gap-2 mt-4">
+      <button id="qSpeak" class="btn-wood py-2 text-sm">🔊 讀題</button>
+      <button id="qUseHint" class="btn-wood py-2 text-sm">📜 用提示</button>
+    </div>
+    <p class="text-xs text-center mt-2 text-amber-900">答錯唔會扣金幣；題目會入錯題本。要答啱先繼續。</p>
+  </div>
+</div>
+
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-50 parch px-4 py-3 font-bold text-center max-w-xs"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, get, set, update, remove, serverTimestamp, onValue, forceWebSockets } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+forceWebSockets();
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCIdcABexA-UCulv3eMosq6J0KXV2Eo0Ac",
+  authDomain: "shufashi-kingdom.firebaseapp.com",
+  databaseURL: "https://shufashi-kingdom-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "shufashi-kingdom",
+  storageBucket: "shufashi-kingdom.firebasestorage.app",
+  messagingSenderId: "891845642080",
+  appId: "1:891845642080:web:416a2612043c0c174d4005"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const IMG = "https://heisiu.github.io/shufashi-kingdom/img/";
+const SPRITE = { url: IMG + "char/players.webp", cols: 4, rows: 2 };
+const GRADES = ["P1","P2","P3","P4","P5","P6"];
+const OPEN_GRADES = ["P5"];
+const CLASSES = [{id:"seun",zh:"信"},{id:"mong",zh:"望"},{id:"oi",zh:"愛"},{id:"gei",zh:"基"}];
+const CHARS = ["阿農","小晴","阿石","小星","阿森","小月","阿海","小花"];
+const CHAR_EMOJI = ["👦🏻","👧🏻","👦🏽","👧🏽","🧑🏻","👩🏻","🧑🏽","👩🏽"];
+const ADJ = ["勇敢嘅","聰明嘅","快樂嘅","閃亮嘅","神奇嘅","努力嘅","好奇嘅","溫柔嘅","敏捷嘅","細心嘅"];
+const NOUN = ["南瓜","小麥","蘿蔔","紅蘿蔔","貓頭鷹","小雞","星星","水晶","間尺","算盤"];
+const SEAT_TTL = 600000, HEARTBEAT = 180000;
+
+const S = { grade:"P5", cls:null, no:null, uid:null, key:null, player:null, offset:0, sound:false, hb:null, spriteOk:true, char:null, adj:null, noun:null, editing:false };
+const $ = id => document.getElementById(id);
+
+// ---------- 小工具 ----------
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+function toast(msg, ms=2200){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add("hidden"),ms); }
+function busy(on, text="連接緊王國……"){ $("busyText").textContent=text; $("busy").classList.toggle("hidden",!on); }
+function clsZh(id){ return (CLASSES.find(c=>c.id===id)||{}).zh||""; }
+function seatLabel(){ return `${S.grade.slice(1)}${clsZh(S.cls)} ${S.no}號`; }
+function nowServer(){ return Date.now()+S.offset; }
+
+// ---------- 讀音 ----------
+function renderSound(){ $("soundBtn").textContent = S.sound ? "🔊 讀音：開" : "🔇 讀音：關"; }
+S.sound = store.get("sfk_sound")==="1"; renderSound();
+$("soundBtn").onclick = ()=>{ S.sound=!S.sound; store.set("sfk_sound",S.sound?"1":"0"); renderSound(); if(S.sound) say("讀音已經開咗"); else stopSay(); };
+function stopSay(){ try{ window.sayoSpeak?.stop?.(); }catch(e){} }
+async function say(text){
+  if(!S.sound||!text) return;
+  stopSay();
+  try{
+    if(window.sayoSpeak){ const r = await window.sayoSpeak.play(text); if(r&&r.error){ console.warn(r.error); if(r.code!=="blocked-text") toast("讀音未準備好，請稍後再試"); } }
+  }catch(e){ console.warn("讀音失敗",e); }
+}
+
+// ---------- 角色圖 ----------
+const probe=new Image(); probe.onerror=()=>{ S.spriteOk=false; refreshAvatars(); }; probe.src=SPRITE.url;
+function paintAvatar(el,i){
+  if(i==null){ el.style.backgroundImage=""; el.textContent=""; return; }
+  if(S.spriteOk){
+    const c=i%SPRITE.cols, r=Math.floor(i/SPRITE.cols);
+    el.textContent="";
+    el.style.backgroundImage=`url('${SPRITE.url}')`;
+    el.style.backgroundSize=`${SPRITE.cols*100}% ${SPRITE.rows*100}%`;
+    el.style.backgroundPosition=`${SPRITE.cols>1?c/(SPRITE.cols-1)*100:0}% ${SPRITE.rows>1?r/(SPRITE.rows-1)*100:0}%`;
+  }else{
+    el.style.backgroundImage=""; el.className=el.className.replace(" emoji","")+" emoji";
+    el.innerHTML=`<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:2rem">${CHAR_EMOJI[i]}</span>`;
+  }
+}
+function refreshAvatars(){
+  document.querySelectorAll("[data-char]").forEach(el=>paintAvatar(el.querySelector(".av"),+el.dataset.char));
+  paintAvatar($("previewAvatar"),S.char);
+  if(S.player?.profile) paintAvatar($("homeAvatar"),S.player.profile.char);
+}
+
+// ---------- 畫面切換 ----------
+function show(id, readText){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  window.scrollTo(0,0);
+  if(readText) say(readText);
+}
+
+// ---------- 開場 ----------
+$("startBtn").onclick=()=>{ buildLogin(); show("s-login","請揀你嘅班別同學號，然後撳登入。"); };
+(function(){
+  const btn=$("startBtn");
+  if(btn && !$("teacherEntry")){
+    const t=document.createElement("button");
+    t.id="teacherEntry"; t.className="btn-wood w-full py-2 mt-3 text-sm"; t.textContent="📋 老師後台（示意）";
+    t.onclick=()=>openTeacher();
+    btn.parentNode.appendChild(t);
+  }
+})();
+
+// ---------- 登入 ----------
+function buildLogin(){
+  const gr=$("gradeRow"); gr.innerHTML="";
+  GRADES.forEach(g=>{
+    const b=document.createElement("button");
+    const open=OPEN_GRADES.includes(g);
+    b.className="pick py-2 text-sm"+(g===S.grade?" on":"");
+    b.textContent=open?`${g.slice(1)}年級`:`🔒${g.slice(1)}`;
+    b.disabled=!open;
+    b.onclick=()=>{ S.grade=g; buildLogin(); };
+    gr.appendChild(b);
+  });
+  const cr=$("classRow"); cr.innerHTML="";
+  CLASSES.forEach(c=>{
+    const b=document.createElement("button");
+    b.className="pick py-3 text-2xl"+(S.cls===c.id?" on":"");
+    b.textContent=`${S.grade.slice(1)}${c.zh}`;
+    b.onclick=()=>{ S.cls=c.id; buildLogin(); say(`${S.grade.slice(1)}${c.zh}`); };
+    cr.appendChild(b);
+  });
+  const ng=$("noGrid"); ng.innerHTML="";
+  for(let n=1;n<=40;n++){
+    const b=document.createElement("button");
+    b.className="pick py-2 text-base"+(S.no===n?" on":"");
+    b.textContent=n;
+    b.onclick=()=>{ S.no=n; buildLogin(); say(`${n}號`); };
+    ng.appendChild(b);
+  }
+  const ready=S.cls&&S.no;
+  $("loginSummary").textContent = ready ? seatLabel() : (S.cls?"請揀學號":"未揀班別同學號");
+  $("loginBtn").disabled=!ready;
+}
+function loginError(msg){ const e=$("loginErr"); e.textContent=msg; e.classList.remove("hidden"); say(msg); }
+
+$("loginBtn").onclick=async()=>{
+  $("loginErr").classList.add("hidden");
+  $("loginBtn").disabled=true; busy(true);
+  try{
+    if(!auth.currentUser) await signInAnonymously(auth);
+    S.uid=auth.currentUser.uid;
+    watchOffset();
+    const open=(await get(ref(db,"kingdom/config/open"))).val();
+    if(open===false) throw {code:"closed"};
+    S.key=`${S.cls}-${S.no}`;
+    const seatRef=ref(db,`kingdom/seats/${S.grade}/${S.key}`);
+    const seat=(await get(seatRef)).val();
+    if(seat && seat.uid!==S.uid && seat.at > nowServer()-SEAT_TTL){
+      throw {code:"taken", mins:Math.max(1,Math.ceil((seat.at+SEAT_TTL-nowServer())/60000))};
+    }
+    await set(seatRef,{uid:S.uid, at:serverTimestamp()});
+    const snap=await get(ref(db,`kingdom/players/${S.grade}/${S.key}`));
+    S.player=snap.val();
+    startHeartbeat();
+    busy(false);
+    if(!S.player||!S.player.profile) openCreate(false); else openHome();
+  }catch(e){
+    busy(false); console.error(e);
+    const c=e.code||"";
+    if(c==="closed") loginError("真鐸物語暫時休息緊，請遲啲再嚟。");
+    else if(c==="taken") loginError(`${seatLabel()} 喺另一部機登入緊。請大約 ${e.mins} 分鐘後再試，或者搵老師幫手。`);
+    else if(/PERMISSION_DENIED|permission/i.test(c+(e.message||""))) loginError(`${seatLabel()} 暫時登入唔到，可能喺另一部機用緊。請搵老師幫手。`);
+    else if(/operation-not-allowed|admin-restricted/.test(c)) loginError("王國未開放學生登入（老師：請喺 Firebase 開啟匿名登入）。");
+    else if(/network/i.test(c+(e.message||""))) loginError("連接唔到網絡，請檢查 Wi-Fi 再試。");
+    else loginError("登入失敗，請再試一次。");
+  }finally{ $("loginBtn").disabled=!(S.cls&&S.no); }
+};
+
+// ---------- 座位心跳 ----------
+function seatRef(){ return ref(db,`kingdom/seats/${S.grade}/${S.key}`); }
+async function beat(){
+  if(!S.key) return;
+  try{ await set(seatRef(),{uid:S.uid, at:serverTimestamp()}); }
+  catch(e){ console.error(e); kicked(); }
+}
+function startHeartbeat(){ clearInterval(S.hb); S.hb=setInterval(beat,HEARTBEAT); }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && S.key) beat(); });
+function kicked(){
+  clearInterval(S.hb); S.key=null; S.player=null;
+  buildLogin(); show("s-login");
+  loginError("你已經喺另一部機登入咗，或者老師幫你登出咗。請重新登入。");
+}
+let offsetOn=false;
+function watchOffset(){ if(offsetOn) return; offsetOn=true; try{ onValue(ref(db,".info/serverTimeOffset"),s=>{ S.offset=s.val()||0; },e=>console.warn("時間同步失敗",e)); }catch(e){ console.warn("時間同步失敗",e); } }
+
+// ---------- 建立／修改角色 ----------
+function openCreate(editing){
+  S.editing=editing;
+  const p=S.player?.profile;
+  S.char = editing&&p ? p.char : null;
+  S.adj = editing&&p ? p.adj : null;
+  S.noun = editing&&p ? p.noun : null;
+  $("createTitle").textContent = editing ? "換角色／暱稱" : "揀你嘅角色";
+  $("createCancel").classList.toggle("hidden",!editing);
+  $("createErr").classList.add("hidden");
+  $("previewSeat").textContent=seatLabel();
+  buildCreate();
+  show("s-create","揀一個你鍾意嘅角色，再砌一個暱稱。");
+}
+function buildCreate(){
+  const g=$("charGrid"); g.innerHTML="";
+  CHARS.forEach((name,i)=>{
+    const b=document.createElement("button");
+    b.dataset.char=i;
+    b.className="pick p-1.5 flex flex-col items-center"+(S.char===i?" on":"");
+    b.innerHTML=`<div class="av w-full aspect-square rounded-lg sprite"></div><span class="text-sm mt-1">${name}</span>`;
+    b.onclick=()=>{ S.char=i; buildCreate(); say(name); };
+    g.appendChild(b);
+    paintAvatar(b.querySelector(".av"),i);
+  });
+  const chips=(host,list,key)=>{
+    host.innerHTML="";
+    list.forEach(w=>{
+      const b=document.createElement("button");
+      b.className="pick px-3 py-1.5"+(S[key]===w?" on":"");
+      b.textContent=w;
+      b.onclick=()=>{ S[key]=w; buildCreate(); say(w); };
+      host.appendChild(b);
+    });
+  };
+  chips($("adjRow"),ADJ,"adj"); chips($("nounRow"),NOUN,"noun");
+  paintAvatar($("previewAvatar"),S.char);
+  $("previewNick").textContent = (S.adj||"")+(S.noun||"") || "未揀暱稱";
+  $("createBtn").disabled = !(S.char!=null && S.adj && S.noun);
+}
+$("createCancel").onclick=()=>openHome();
+$("createBtn").onclick=async()=>{
+  $("createBtn").disabled=true; busy(true,"儲存緊你嘅角色……");
+  const base=`kingdom/players/${S.grade}/${S.key}`;
+  const profile={ char:S.char, adj:S.adj, noun:S.noun, nick:S.adj+S.noun, cls:S.cls, no:S.no };
+  try{
+    if(S.player?.profile){
+      await update(ref(db,base+"/profile"),profile);
+      S.player.profile={...S.player.profile,...profile};
+    }else{
+      const fresh={ profile:{...profile, created:serverTimestamp()}, inv:{gold:100,gem:0,hint:3}, lv:1, lastSeen:serverTimestamp() };
+      await set(ref(db,base),fresh);
+      S.player={ profile, inv:{gold:100,gem:0,hint:3}, lv:1 };
+    }
+    busy(false); openHome(!S.editing);
+  }catch(e){
+    busy(false); console.error(e);
+    const el=$("createErr"); el.textContent="儲存唔到，請檢查網絡再試。"; el.classList.remove("hidden");
+    $("createBtn").disabled=false;
+  }
+};
+
+// ---------- 主畫面 ----------
+const MENU=[
+  {ic:"🌱",zh:"農田",go:()=>openFarm()},{ic:"⛏️",zh:"礦洞",go:()=>openMine()},{ic:"🧙",zh:"巫師黑板",go:()=>openBoard()},
+  {ic:"📕",zh:"錯題本",go:()=>openWrongBook()},{ic:"🛒",zh:"商店",go:()=>openShop()},{ic:"🗺️",zh:"遠征",go:()=>openExped()}
+];
+function buildWizard(){
+  const box=$("wizardBox"); if(box.dataset.done) return; box.dataset.done=1;
+  const img=new Image(); img.alt="流浪數學巫師"; img.className="max-h-full max-w-full"; img.style.imageRendering="pixelated";
+  img.onerror=()=>{ box.innerHTML='<span style="font-size:4rem">🧙‍♂️</span>'; };
+  img.src=IMG+"char/wizard.webp"; box.appendChild(img);
+}
+function openHome(isNew){
+  const p=S.player.profile, inv=S.player.inv||{};
+  paintAvatar($("homeAvatar"),p.char);
+  $("homeSeat").textContent=seatLabel();
+  $("homeNick").textContent=p.nick;
+  renderWear();
+  $("rGold").textContent=inv.gold??0; $("rGem").textContent=inv.gem??0; $("rHint").textContent=inv.hint??0;
+  buildWizard();
+  const line = isNew ? `歡迎加入真鐸物語，${p.nick}！我係流浪數學巫師，之後一齊種田計數啦！`
+                     : `歡迎返嚟，${p.nick}！今日都一齊努力計數啦！`;
+  $("wizardSay").textContent=line;
+  const g=$("menuGrid"); g.innerHTML="";
+  MENU.forEach(m=>{
+    const b=document.createElement("button");
+    b.className="parch relative py-4 flex flex-col items-center gap-1";
+    b.innerHTML=`${m.go?"":'<span class="lock">即將開放</span>'}<span class="text-4xl">${m.ic}</span><span class="font-black">${m.zh}</span>`;
+    b.onclick= m.go ? m.go : ()=>{ toast(`「${m.zh}」下一個版本就會開放！`); say(`${m.zh}，下一個版本就會開放`); };
+    g.appendChild(b);
+  });
+  update(ref(db,`kingdom/players/${S.grade}/${S.key}`),{lastSeen:serverTimestamp()}).catch(e=>console.warn(e));
+  show("s-home",line);
+}
+// ---------- 農田 ----------
+// 田格喺 farm.webp 上面嘅位置（百分比）。如果同張圖對唔準，改呢幾個數字就得。
+const FARM_GRID={ left:20, top:34, width:60, height:42 };
+const FARM_COLS=3, FARM_ROWS=4, FARM_OPEN=6;
+const CROPS=[
+  {id:"turnip",zh:"蘿蔔",row:0,em:"🥬",need:3},
+  {id:"carrot",zh:"紅蘿蔔",row:1,em:"🥕",need:4},
+  {id:"pumpkin",zh:"南瓜",row:2,em:"🎃",need:6},
+  {id:"wheat",zh:"小麥",row:3,em:"🌾",need:4}
+];
+const CROP_SP={ url:IMG+"item/crops.webp", cols:5, rows:4 };
+let cropOk=true, plotBusy=false, seedPlot=null;
+const cropProbe=new Image(); cropProbe.onerror=()=>{ cropOk=false; if(S.plots) S.plots.forEach((b,i)=>paintPlot(i)); }; cropProbe.src=CROP_SP.url;
+function spritePos(el,sp,c,r){
+  el.style.backgroundImage=`url('${sp.url}')`;
+  el.style.backgroundSize=`${sp.cols*100}% ${sp.rows*100}%`;
+  el.style.backgroundPosition=`${c/(sp.cols-1)*100}% ${r/(sp.rows-1)*100}%`;
+}
+function farmData(){ if(!S.player.farm) S.player.farm={}; return S.player.farm; }
+function cropOf(id){ return CROPS.find(c=>c.id===id)||CROPS[0]; }
+function paintPlot(i){
+  const b=S.plots[i]; if(!b) return;
+  b.style.backgroundImage=""; b.textContent="";
+  if(i>=FARM_OPEN){ b.className="plot locked"; b.textContent="🔒"; b.setAttribute("aria-label",`第${i+1}格田（未開放）`); return; }
+  const d=farmData()["p"+i];
+  if(!d){ b.className="plot"; b.setAttribute("aria-label",`第${i+1}格田：空地，撳一下耕田`); return; }
+  if(d.st==="tilled"){ b.className="plot tilled"; b.setAttribute("aria-label",`第${i+1}格田：耕好咗，撳一下播種`); return; }
+  const c=cropOf(d.crop), wet=!!d.wet, ripe=isRipe(d);
+  b.className="plot planted "+(ripe?"ripe":(wet?"wet":"dry"));
+  b.style.backgroundColor = wet&&!ripe ? "#4a2a12" : "#7a4a24";
+  if(cropOk) spritePos(b,CROP_SP,cropStage(d),c.row);
+  else b.textContent = ripe ? c.em : "🌱";
+  b.setAttribute("aria-label", ripe ? `第${i+1}格田：${c.zh}成熟咗，撳一下收成`
+    : `第${i+1}格田：種咗${c.zh}，${wet?"已經淋咗水":"未淋水，撳一下淋水"}`);
+}
+function isRipe(d){ return !!d && d.st==="planted" && (d.grow||0)>=cropOf(d.crop).need; }
+function cropStage(d){ const n=cropOf(d.crop).need, g=d.grow||0; return g>=n ? 4 : Math.min(3,Math.floor(g*4/n)); }
+// 生長規則：只有 wet 為 true 嘅作物先會生長；之後答啱題長一格，長完會變返乾（要再淋水）。
+function farmTip(){
+  const f=farmData(); let empty=0,tilled=0,planted=0,dry=0,ripe=0;
+  for(let i=0;i<FARM_OPEN;i++){ const d=f["p"+i]; if(!d) empty++; else if(d.st==="tilled") tilled++; else { planted++; if(isRipe(d)) ripe++; else if(!d.wet) dry++; } }
+  let line;
+  if(ripe) line=`有 ${ripe} 格作物成熟咗（有 ✨ 嘅格），撳一下就可以收成！`;
+  else if(dry) line=`有 ${dry} 格作物未淋水（有 💧 嘅格）。冇淋水就唔會生長，撳一下就淋得！`;
+  else if(tilled) line=`有 ${tilled} 格田耕好咗，撳一下就可以揀種子播種。`;
+  else if(planted===FARM_OPEN) line="全部作物都淋咗水！再撳已經淋水嘅格答題，作物就會長一格。";
+  else line=`撳一格空地耕田，耕好之後再撳一下就可以播種。`;
+  $("farmSay").textContent=line; return line;
+}
+async function savePlot(i,val){
+  if(plotBusy) return false;
+  plotBusy=true;
+  const f=farmData(), k="p"+i, prev=f[k];
+  f[k]=val; paintPlot(i); S.plots[i].classList.add("saving");
+  try{
+    await set(ref(db,`kingdom/players/${S.grade}/${S.key}/farm/${k}`),val);
+    return true;
+  }catch(e){
+    console.error("儲存田格失敗",e);
+    if(prev===undefined) delete f[k]; else f[k]=prev;
+    toast("儲存唔到，請檢查網絡再試。");
+    return false;
+  }finally{
+    plotBusy=false; paintPlot(i); farmTip();
+  }
+}
+async function onPlot(i){
+  if(plotBusy) return;
+  if(i>=FARM_OPEN){ toast("呢格田之後擴建農田先用得到"); say("呢格田之後擴建農田先用得到"); return; }
+  const d=farmData()["p"+i];
+  if(!d){
+    if(!(await requireQ("耕田前，先答一條題！","farm"))) return;
+    if(await savePlot(i,{st:"tilled"})){ toast("耕好咗！再撳一下就可以播種。"); say("耕好咗！再撳一下就可以播種。"); }
+  }else if(d.st==="tilled"){
+    openSeed(i);
+  }else if(isRipe(d)){
+    if(!(await requireQ("收成前，先答一條題！","farm"))) return;
+    await harvest(i);
+  }else if(!d.wet){
+    if(!(await requireQ("淋水前，先答一條題！答啱就淋水；已淋水嘅作物會一齊長大一格。","farm"))) return;
+    const c=cropOf(d.crop);
+    if(await savePlot(i,{...d,wet:true})){
+      let grown=0;
+      try{ grown=await growCrops(); }catch(e){ console.warn(e); }
+      if(S.plots) S.plots.forEach((_,j)=>paintPlot(j));
+      farmTip();
+      const msg = grown ? ("淋咗水！另外有 "+grown+" 格作物長大咗一格。") : ("淋咗水！"+c.zh+"可以生長喇。");
+      toast(msg); say(msg);
+    }
+  }else{
+    if(!(await requireQ("作物已經淋咗水。再答啱一題，淋咗水嘅作物就會長一格！","farm"))) return;
+    try{
+      const n=await growCrops();
+      if(S.plots) S.plots.forEach((_,j)=>paintPlot(j));
+      farmTip();
+      toast(n?(n+" 格作物長大咗一格。"):"而家冇可以再長嘅作物。");
+    }catch(e){ console.error(e); toast("儲存唔到，請檢查網絡再試。"); }
+  }
+}
+function seedBag(){ const inv=S.player.inv||(S.player.inv={}); return inv.seeds||(inv.seeds={}); }
+function openSeed(i){
+  seedPlot=i;
+  const seeds=seedBag();
+  const g=$("seedGrid"); g.innerHTML="";
+  let any=false;
+  CROPS.forEach(c=>{
+    const have=seeds[c.id]||0; if(have>0) any=true;
+    const b=document.createElement("button");
+    b.className="pick p-2 flex items-center gap-2 text-left";
+    b.disabled=have<1;
+    b.innerHTML=`<div class="sp w-14 h-14 rounded-lg seedSp shrink-0 flex items-center justify-center text-3xl"></div><div><div class="font-black text-lg">${c.zh}</div><div class="text-xs">有 ${have} 粒・答啱 ${c.need} 題成熟</div></div>`;
+    const sp=b.querySelector(".sp");
+    if(cropOk) spritePos(sp,CROP_SP,4,c.row); else sp.textContent=c.em;
+    b.onclick=()=>plant(c);
+    g.appendChild(b);
+  });
+  $("seedNone").classList.toggle("hidden",any);
+  $("seedModal").classList.remove("hidden");
+  say(any?"揀一種作物種落呢格田。":"你冇種子喇！返村莊去商店買啦。");
+}
+function closeSeed(){ $("seedModal").classList.add("hidden"); seedPlot=null; }
+async function plant(c){
+  const i=seedPlot; closeSeed();
+  if(i==null||plotBusy) return;
+  const seeds=seedBag(), have=seeds[c.id]||0;
+  if(have<1){ toast("你冇"+c.zh+"種子，去商店買啦！"); say("你冇"+c.zh+"種子，去商店買啦！"); return; }
+  if(!(await requireQ("播種前，先答一條題！","farm"))) return;
+  plotBusy=true;
+  const f=farmData(), k="p"+i, val={st:"planted",crop:c.id,stage:0,at:Date.now(),wet:false,grow:0};
+  S.plots[i].classList.add("saving");
+  try{
+    const patch={}; patch["farm/"+k]=val; patch["inv/seeds/"+c.id]=have-1;
+    await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),patch);
+    f[k]=val; seeds[c.id]=have-1;
+    const msg="種咗"+c.zh+"！用咗 1 粒種子，記得淋水先會生長。";
+    toast(msg); say(msg);
+  }catch(e){
+    console.error("播種失敗",e);
+    toast("播種唔到，請檢查網絡再試。");
+  }finally{
+    plotBusy=false; paintPlot(i); farmTip(); renderBag();
+  }
+}
+$("seedCancel").onclick=closeSeed;
+$("seedModal").onclick=e=>{ if(e.target.id==="seedModal") closeSeed(); };
+function buildFarm(){
+  const st=$("farmStage"), img=$("farmImg");
+  if(img && !img.dataset.done){
+    img.dataset.done=1;
+    img.onerror=()=>{ img.remove(); st.classList.add("nofarm"); };
+    img.src=IMG+"scene/farm.webp";
+  }
+  const g=$("plotGrid");
+  Object.assign(g.style,{ left:FARM_GRID.left+"%", top:FARM_GRID.top+"%", width:FARM_GRID.width+"%", height:FARM_GRID.height+"%",
+    gridTemplateColumns:`repeat(${FARM_COLS},1fr)`, gridTemplateRows:`repeat(${FARM_ROWS},1fr)`, gap:"4%" });
+  g.innerHTML=""; S.plots=[];
+  for(let i=0;i<FARM_COLS*FARM_ROWS;i++){
+    const b=document.createElement("button");
+    b.onclick=()=>onPlot(i);
+    g.appendChild(b); S.plots.push(b);
+    paintPlot(i);
+  }
+}
+function openFarm(){
+  $("fGold").textContent=S.player?.inv?.gold??0;
+  buildFarm();
+  renderBag();
+  show("s-farm",farmTip());
+}
+$("farmBack").onclick=()=>show("s-home");
+
+// ---------- 收成同背包 ----------
+async function harvest(i){
+  if(plotBusy) return;
+  plotBusy=true;
+  const f=farmData(), k="p"+i, d=f[k], c=cropOf(d.crop);
+  const inv=S.player.inv||(S.player.inv={}), crops=inv.crops||(inv.crops={});
+  const n=(crops[c.id]||0)+1;
+  S.plots[i].classList.add("saving");
+  try{
+    await update(ref(db,`kingdom/players/${S.grade}/${S.key}`),{["farm/"+k]:null,["inv/crops/"+c.id]:n});
+    delete f[k]; crops[c.id]=n;
+    const msg=`收成咗 1 個${c.zh}！已經放入背包。`;
+    toast(msg); say(msg);
+  }catch(e){
+    console.error("收成失敗",e);
+    toast("收成唔到，請檢查網絡再試。");
+  }finally{
+    plotBusy=false; paintPlot(i); farmTip(); renderBag();
+  }
+}
+function renderBag(){
+  const crops=S.player?.inv?.crops||{};
+  $("farmBag").innerHTML=CROPS.map(c=>`<div class="pick py-1 text-center"><div class="text-2xl">${c.em}</div><div class="text-xs">${c.zh} × ${crops[c.id]||0}</div></div>`).join("");
+  const seeds=S.player?.inv?.seeds||{};
+  $("farmSeeds").innerHTML=CROPS.map(c=>`<div class="pick py-1 text-center"><div class="text-2xl">🌱</div><div class="text-xs">${c.zh} × ${seeds[c.id]||0}</div></div>`).join("");
+  $("farmTools").innerHTML=TOOLS.map(t=>`<div class="pick py-1 text-center"><div class="text-2xl">${t.em}</div><div class="text-xs">${t.zh} × ${toolCount(t.id)}</div></div>`).join("");
+  const own=ownedOutfits(), w=wearOf();
+  const mine=OUTFITS.filter(o=>own[o.id]);
+  $("farmOutfits").innerHTML = mine.length
+    ? mine.map(o=>`<div class="pick py-1 text-center ${w[o.slot]===o.id?"on":""}"><div class="text-2xl">${o.em}</div><div class="text-xs">${o.zh}${w[o.slot]===o.id?"（著緊）":""}</div></div>`).join("")
+    : '<p class="col-span-4 text-sm text-center py-1">未有外觀，去商店睇吓啦！</p>';
+}
+// 之後答啱題就會叫呢個 function：淋咗水嘅作物長一格，長完變返乾。
+async function growCrops(){
+  const f=farmData(), patch={}; let grown=0;
+  for(let i=0;i<FARM_OPEN;i++){
+    const k="p"+i, d=f[k];
+    if(d && d.st==="planted" && d.wet && !isRipe(d)){ patch[k]={...d,grow:(d.grow||0)+1,wet:false}; grown++; }
+  }
+  if(!grown) return 0;
+  await update(ref(db,`kingdom/players/${S.grade}/${S.key}/farm`),patch);
+  Object.assign(f,patch);
+  return grown;
+}
+try{ if(/[?&]test=1/.test(location.search)) $("testGrow").classList.remove("hidden"); }catch(e){}
+$("testGrow").onclick=async()=>{
+  if(plotBusy) return;
+  const btn=$("testGrow"); btn.disabled=true;
+  try{
+    const n=await growCrops();
+    toast(n?`${n} 格作物長大咗一格。`:"冇淋咗水嘅作物可以生長。");
+  }catch(e){ console.error("生長失敗",e); toast("儲存唔到，請檢查網絡再試。"); }
+  finally{ btn.disabled=false; S.plots.forEach((b,i)=>paintPlot(i)); farmTip(); }
+};
+
+// ---------- 出貨箱 ----------
+const PRICE={ turnip:10, carrot:15, wheat:12, pumpkin:30 };
+const MAX_SALE=500; // 安全規則限制每次金幣最多加 500
+let sellQty={}, selling=false;
+function shipTotal(){ return CROPS.reduce((s,c)=>s+(sellQty[c.id]||0)*PRICE[c.id],0); }
+function renderShip(){
+  const crops=S.player?.inv?.crops||{};
+  const total=shipTotal();
+  const any=CROPS.some(c=>(crops[c.id]||0)>0);
+  const body=$("shipBody");
+  if(!any){
+    body.innerHTML='<p class="text-center font-bold py-6">背包冇作物。去收成先，再嚟出貨啦！</p>';
+  }else{
+    body.innerHTML=CROPS.map(c=>{
+      const have=crops[c.id]||0, q=sellQty[c.id]||0, p=PRICE[c.id];
+      const canAdd=q<have && (total - q*p) + p <=MAX_SALE;
+      return '<div class="grid grid-cols-[1.4fr_.8fr_.8fr_1.6fr] gap-1 items-center py-2 border-b border-amber-300">'
+        +'<span class="font-bold">'+c.em+' '+c.zh+'</span>'
+        +'<span class="text-center">'+have+'</span>'
+        +'<span class="text-center">'+p+'</span>'
+        +'<span class="flex items-center justify-center gap-1">'
+        +'<button class="pick w-7 h-7 leading-none" data-a="dec" data-c="'+c.id+'" '+(q<=0?"disabled":"")+' aria-label="'+c.zh+'減一">−</button>'
+        +'<span class="w-6 text-center font-black">'+q+'</span>'
+        +'<button class="pick w-7 h-7 leading-none" data-a="inc" data-c="'+c.id+'" '+(canAdd?"":"disabled")+' aria-label="'+c.zh+'加一">＋</button>'
+        +'<button class="pick px-1 h-7 text-xs" data-a="all" data-c="'+c.id+'" '+(canAdd?"":"disabled")+' >全部</button>'
+        +'</span></div>';
+    }).join("") + '<p class="text-sm text-amber-900 mt-2 font-bold">小計同總價要你自己計，答啱先可以出貨。</p>';
+  }
+  $("shipTotal").textContent="？";
+  $("shipSell").disabled = total===0 || selling;
+  $("shipSell").textContent = selling ? "賣緊……" : "我計好總價";
+}
+$("shipBody").onclick=e=>{
+  const b=e.target.closest("button[data-a]"); if(!b||selling) return;
+  const id=b.dataset.c, have=S.player?.inv?.crops?.[id]||0, p=PRICE[id];
+  let q=sellQty[id]||0;
+  if(b.dataset.a==="dec") q=Math.max(0,q-1);
+  else if(b.dataset.a==="inc") q=Math.min(have,q+1);
+  else { const room=Math.floor((MAX_SALE-(shipTotal()-q*p))/p); q=Math.min(have,room); }
+  sellQty[id]=q;
+  renderShip();
+};
+function openShip(){
+  sellQty={}; selling=false; renderShip();
+  $("shipModal").classList.remove("hidden");
+  say("揀每種作物要賣幾多個，再撳賣出。");
+}
+function closeShip(){ if(selling) return; $("shipModal").classList.add("hidden"); }
+async function sellCrops(){
+  const total=shipTotal(); if(!total||selling) return;
+  const detail = CROPS.filter(c=>(sellQty[c.id]||0)>0).map(c=>c.zh+" "+sellQty[c.id]+" × "+PRICE[c.id]).join("， ");
+  const ok = await askCustomQuestion({
+    mode:"farm",
+    title:"出貨箱：計總價",
+    why:"根據數量同單價，計今次出貨總共幾多金幣。",
+    q:"今次出貨總價係幾多金幣？" + String.fromCharCode(10) + detail,
+    ans:String(total),
+    topic:"int_mul",
+    hint:"每種：數量 × 單價，再全部加起嚟。",
+    distractors:[total+10,Math.max(1,total-10),total+(PRICE.turnip||10),total*2]
+  });
+  if(!ok) return;
+  const inv=S.player.inv||(S.player.inv={}), crops=inv.crops||(inv.crops={});
+  const patch={}, sold=[];
+  for(const c of CROPS){
+    const q=sellQty[c.id]||0; if(!q) continue;
+    patch["inv/crops/"+c.id]=(crops[c.id]||0)-q;
+    sold.push(q+" 個"+c.zh);
+  }
+  const newGold=(inv.gold||0)+total;
+  patch["inv/gold"]=newGold;
+  selling=true; renderShip();
+  try{
+    await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),patch);
+    for(const c of CROPS){ const q=sellQty[c.id]||0; if(q) crops[c.id]=(crops[c.id]||0)-q; }
+    inv.gold=newGold;
+    $("fGold").textContent=newGold; $("rGold").textContent=newGold;
+    renderBag();
+    selling=false; closeShip();
+    const msg="賣出咗"+sold.join("、")+"，得到 "+total+" 金幣！";
+    toast(msg,2800); say(msg);
+  }catch(e){
+    console.error("出貨失敗",e);
+    selling=false; renderShip();
+    toast("出貨唔到，請檢查網絡再試。");
+  }
+}
+$("shipBtn").onclick=openShip;
+$("shipCancel").onclick=closeShip;
+$("shipSell").onclick=sellCrops;
+$("shipModal").onclick=e=>{ if(e.target.id==="shipModal") closeShip(); };
+
+// ---------- 商店：種子同道具 ----------
+const SEED_PRICE={ turnip:5, carrot:8, wheat:6, pumpkin:15 };
+const SHOP_ORDER=["turnip","carrot","wheat","pumpkin"];
+// 道具：只係幫手，唔賣跳過題目、自動答題或者直接加分。提示卷軸沿用 inv.hint。
+const TOOLS=[
+  {id:"hint",zh:"提示卷軸",em:"📜",price:20,key:"inv/hint",desc:"答題時顯示第一步（每日最多用 3 張）"},
+  {id:"can",zh:"魔法花灑",em:"🚿",price:40,key:"inv/tools/can",desc:"一次淋晒成塊田（淋水前都要答一題）"},
+  {id:"lamp",zh:"礦燈",em:"🏮",price:30,key:"inv/tools/lamp",desc:"喺礦洞睇到下一層有咩寶物"}
+];
+function toolCount(id){ const inv=S.player?.inv||{}; return id==="hint" ? (inv.hint||0) : (inv.tools?.[id]||0); }
+let buying=false;
+function renderTools(){
+  const gold=S.player?.inv?.gold??0;
+  const list=$("toolList"); list.innerHTML="";
+  TOOLS.forEach(t=>{
+    const row=document.createElement("div");
+    row.className="pick p-2 flex items-center gap-3";
+    row.innerHTML=`<div class="w-14 h-14 rounded-lg seedSp shrink-0 flex items-center justify-center text-3xl">${t.em}</div>
+      <div class="flex-1 min-w-0">
+        <div class="font-black text-lg">${t.zh}</div>
+        <div class="text-xs">${t.desc}</div>
+        <div class="text-sm font-black mt-0.5">背包：${toolCount(t.id)} 個</div>
+      </div>
+      <div class="shrink-0 flex flex-col items-end gap-1">
+        <div class="font-black text-lg">🪙 ${t.price}</div>
+        <button class="btn-gold px-3 py-1.5" data-tool="${t.id}" ${buying||gold<t.price?"disabled":""}>買 1 個</button>
+      </div>`;
+    list.appendChild(row);
+  });
+}
+$("toolList").onclick=e=>{
+  const b=e.target.closest("button[data-tool]");
+  if(b && !b.disabled) buyTool(b.dataset.tool);
+};
+async function buyTool(id){
+  if(buying) return;
+  const t=TOOLS.find(x=>x.id===id); if(!t) return;
+  const inv=S.player.inv||(S.player.inv={}), gold=inv.gold||0;
+  if(gold<t.price){ toast("金幣唔夠，去出貨賺多啲金幣先啦！"); say("金幣唔夠，去出貨賺多啲金幣先啦！"); return; }
+  buying=true; renderShop();
+  const newGold=gold-t.price, newN=toolCount(id)+1;
+  try{
+    await update(ref(db,`kingdom/players/${S.grade}/${S.key}`),{"inv/gold":newGold,[t.key]:newN});
+    inv.gold=newGold;
+    if(id==="hint") inv.hint=newN; else { inv.tools=inv.tools||{}; inv.tools[id]=newN; }
+    $("rGold").textContent=newGold; $("fGold").textContent=newGold; $("rHint").textContent=inv.hint??0;
+    const msg=`買咗 1 個${t.zh}，用咗 ${t.price} 金幣！`;
+    $("shopSay").textContent=`${msg}你仲有 ${newGold} 金幣。`;
+    toast(msg); say(msg);
+  }catch(e){
+    console.error("購買道具失敗",e);
+    toast("買唔到，請檢查網絡再試。");
+  }finally{
+    buying=false; renderShop();
+  }
+}
+// ---------- 外觀：只係靚，唔會幫手跳題或者加分 ----------
+const SLOTS=[{id:"hat",zh:"🎩 帽"},{id:"cape",zh:"🧥 斗篷"},{id:"bag",zh:"🎒 背包"},{id:"hand",zh:"✋ 手持物"}];
+const OUTFITS=[
+  {id:"hat_straw",slot:"hat",zh:"大草帽",em:"👒",price:30},
+  {id:"hat_wizard",slot:"hat",zh:"學徒魔法帽",em:"🎩",price:60},
+  {id:"cape_forest",slot:"cape",zh:"森林斗篷",em:"🧥",price:40},
+  {id:"cape_star",slot:"cape",zh:"星星斗篷",em:"🌟",price:80},
+  {id:"bag_explorer",slot:"bag",zh:"探險背包",em:"🎒",price:40},
+  {id:"bag_basket",slot:"bag",zh:"野餐籃",em:"🧺",price:30},
+  {id:"hand_ruler",slot:"hand",zh:"巨型間尺",em:"📏",price:50},
+  {id:"hand_abacus",slot:"hand",zh:"魔法算盤",em:"🧮",price:70}
+];
+function ownedOutfits(){ return S.player?.inv?.outfits||{}; }
+function wearOf(){ return S.player?.profile?.wear||{}; }
+function wearText(){
+  const w=wearOf();
+  const items=SLOTS.map(s=>OUTFITS.find(o=>o.id===w[s.id])).filter(Boolean);
+  return items.length ? "著緊："+items.map(o=>o.em+o.zh).join("、") : "未著外觀";
+}
+function renderWear(){ $("homeWear").textContent=wearText(); $("wearNow").textContent=wearText(); }
+function renderOutfits(){
+  const gold=S.player?.inv?.gold??0, own=ownedOutfits(), w=wearOf();
+  $("outfitList").innerHTML=SLOTS.map(s=>`<div>
+    <div class="font-black text-sm mb-1">${s.zh}</div>
+    <div class="grid grid-cols-2 gap-2">${OUTFITS.filter(o=>o.slot===s.id).map(o=>{
+      const has=!!own[o.id], on=w[s.id]===o.id;
+      let btn;
+      if(!has) btn=`<button class="btn-gold w-full py-1 text-sm" data-ob="${o.id}" ${buying||gold<o.price?"disabled":""}>買（🪙 ${o.price}）</button>`;
+      else if(on) btn=`<button class="btn-wood w-full py-1 text-sm" data-ow="${o.id}" data-on="0" ${buying?"disabled":""}>除下</button>`;
+      else btn=`<button class="btn-gold w-full py-1 text-sm" data-ow="${o.id}" data-on="1" ${buying?"disabled":""}>穿上</button>`;
+      return `<div class="pick p-2 flex flex-col items-center gap-1 ${on?"on":""}">
+        <div class="text-3xl">${o.em}</div>
+        <div class="font-black text-sm text-center">${o.zh}</div>
+        <div class="text-xs">${has?(on?"著緊":"已擁有"):"售價 🪙 "+o.price}</div>
+        ${btn}
+      </div>`;
+    }).join("")}</div>
+  </div>`).join("");
+  renderWear();
+}
+$("outfitList").onclick=e=>{
+  const b=e.target.closest("button"); if(!b||b.disabled) return;
+  if(b.dataset.ob) buyOutfit(b.dataset.ob);
+  else if(b.dataset.ow) setWear(b.dataset.ow, b.dataset.on==="1");
+};
+async function buyOutfit(id){
+  if(buying) return;
+  const o=OUTFITS.find(x=>x.id===id); if(!o) return;
+  const inv=S.player.inv||(S.player.inv={}), gold=inv.gold||0;
+  if(ownedOutfits()[id]) return;
+  if(gold<o.price){ toast("金幣唔夠，去出貨賺多啲金幣先啦！"); say("金幣唔夠，去出貨賺多啲金幣先啦！"); return; }
+  buying=true; renderShop();
+  const newGold=gold-o.price;
+  try{
+    await update(ref(db,`kingdom/players/${S.grade}/${S.key}`),{"inv/gold":newGold,["inv/outfits/"+id]:true});
+    inv.gold=newGold; inv.outfits=inv.outfits||{}; inv.outfits[id]=true;
+    $("rGold").textContent=newGold; $("fGold").textContent=newGold;
+    const msg=`買咗${o.zh}，用咗 ${o.price} 金幣！撳「穿上」就可以著。`;
+    $("shopSay").textContent=`${msg}你仲有 ${newGold} 金幣。`;
+    toast(msg,2600); say(msg);
+  }catch(e){
+    console.error("購買外觀失敗",e);
+    toast("買唔到，請檢查網絡再試。");
+  }finally{
+    buying=false; renderShop();
+  }
+}
+async function setWear(id,on){
+  if(buying) return;
+  const o=OUTFITS.find(x=>x.id===id); if(!o||!ownedOutfits()[id]) return;
+  const p=S.player.profile;
+  buying=true; renderShop();
+  try{
+    await set(ref(db,`kingdom/players/${S.grade}/${S.key}/profile/wear/${o.slot}`), on?id:null);
+    p.wear=p.wear||{};
+    if(on) p.wear[o.slot]=id; else delete p.wear[o.slot];
+    const msg = on ? `著咗${o.zh}！` : `除咗${o.zh}。`;
+    toast(msg); say(msg);
+  }catch(e){
+    console.error("換外觀失敗",e);
+    toast("換唔到，請檢查網絡再試。");
+  }finally{
+    buying=false; renderShop();
+  }
+}
+function renderShop(){
+  renderTools();
+  renderOutfits();
+  const gold=S.player?.inv?.gold??0, seeds=S.player?.inv?.seeds||{};
+  $("sGold").textContent=gold; $("sGold2").textContent=gold;
+  const list=$("seedList"); list.innerHTML="";
+  SHOP_ORDER.forEach(id=>{
+    const c=cropOf(id), p=SEED_PRICE[id];
+    const row=document.createElement("div");
+    row.className="pick p-2 flex flex-col gap-2";
+    row.innerHTML=`<div class="flex items-center gap-3">
+        <div class="sp w-14 h-14 rounded-lg seedSp shrink-0 flex items-center justify-center text-3xl"></div>
+        <div class="flex-1 min-w-0">
+          <div class="font-black text-lg">${c.zh}種子</div>
+          <div class="text-xs">答啱 ${c.need} 題成熟・出貨每個 ${PRICE[id]} 金幣</div>
+          <div class="text-sm font-black mt-0.5">背包：${seeds[id]||0} 粒</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs">售價</div>
+          <div class="font-black text-xl">🪙 ${p}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn-gold py-1.5" data-buy="${id}" data-n="1" ${buying||gold<p?"disabled":""}>買 1 粒（🪙 ${p}）</button>
+        <button class="btn-gold py-1.5" data-buy="${id}" data-n="5" ${buying||gold<p*5?"disabled":""}>買 5 粒（🪙 ${p*5}）</button>
+      </div>`;
+    const sp=row.querySelector(".sp");
+    if(cropOk) spritePos(sp,CROP_SP,4,c.row); else sp.textContent=c.em;
+    list.appendChild(row);
+  });
+}
+$("seedList").onclick=e=>{
+  const b=e.target.closest("button[data-buy]");
+  if(b && !b.disabled) buySeed(b.dataset.buy, +b.dataset.n);
+};
+async function buySeed(id,n){
+  if(buying) return;
+  const inv=S.player.inv||(S.player.inv={}), seeds=inv.seeds||(inv.seeds={});
+  const c=cropOf(id), cost=SEED_PRICE[id]*n, gold=inv.gold||0;
+  if(gold<cost){ toast("金幣唔夠，去出貨賺多啲金幣先啦！"); say("金幣唔夠，去出貨賺多啲金幣先啦！"); return; }
+  buying=true; renderShop();
+  const newGold=gold-cost, newSeeds=(seeds[id]||0)+n;
+  try{
+    await update(ref(db,`kingdom/players/${S.grade}/${S.key}`),{"inv/gold":newGold,["inv/seeds/"+id]:newSeeds});
+    inv.gold=newGold; seeds[id]=newSeeds;
+    $("rGold").textContent=newGold; $("fGold").textContent=newGold;
+    const msg=`買咗 ${n} 粒${c.zh}種子，用咗 ${cost} 金幣！`;
+    $("shopSay").textContent=`${msg}你仲有 ${newGold} 金幣。`;
+    toast(msg); say(msg);
+  }catch(e){
+    console.error("購買失敗",e);
+    toast("買唔到，請檢查網絡再試。");
+  }finally{
+    buying=false; renderShop();
+  }
+}
+function openShop(){
+  buying=false;
+  renderShop();
+  const gold=S.player?.inv?.gold??0;
+  const line=`歡迎光臨！呢度有種子、道具同外觀。你而家有 ${gold} 金幣，想買啲咩？`;
+  $("shopSay").textContent=line;
+  show("s-shop",line);
+}
+$("shopBack").onclick=()=>openHome();
+
+$("editCharBtn").onclick=()=>openCreate(true);
+$("logoutBtn").onclick=async()=>{
+  if(!confirm("確定要登出？")) return;
+  busy(true,"登出緊……");
+  clearInterval(S.hb);
+  try{ await remove(seatRef()); }catch(e){ console.warn("清除座位失敗",e); }
+  S.key=null; S.player=null; S.no=null;
+  busy(false); buildLogin(); show("s-login"); toast("已經登出");
+};
+
+
+/* ===== STAGE 3–5 ENGINE ===== */
+const TOPICS = {
+  frac_mul:{zh:"分數乘法"}, frac_div:{zh:"分數除法"}, dec_mul:{zh:"小數乘法"}, dec_div:{zh:"小數除法"},
+  int_add:{zh:"整數加減"}, int_mul:{zh:"整數乘法"}, int_div:{zh:"整數除法"}
+};
+const GRADE_TOPICS = {
+  P1:["int_add"], P2:["int_add","int_mul"], P3:["int_add","int_mul","int_div"],
+  P4:["int_mul","int_div","dec_mul","dec_div"],
+  P5:["frac_mul","frac_div","dec_mul","dec_div"],
+  P6:["frac_mul","frac_div","dec_mul","dec_div"]
+};
+function todayStr(){
+  const d=new Date(Date.now()+(S.offset||0));
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function skillOf(){
+  const p=S.player||(S.player={});
+  if(!p.skill) p.skill={level:1,streakOk:0,streakBad:0,mastery:{},hintDay:"",hintUsed:0};
+  if(!p.skill.mastery) p.skill.mastery={};
+  return p.skill;
+}
+function wrongBook(){ const p=S.player||(S.player={}); if(!p.wrong) p.wrong={}; return p.wrong; }
+function gcd(a,b){ a=Math.abs(a)|0; b=Math.abs(b)|0; while(b){ const t=a%b; a=b; b=t;} return a||1; }
+function simp(n,d){ if(d<0){n=-n;d=-d;} const g=gcd(n,d); return [n/g,d/g]; }
+function fracStr(n,d){ if(!d) return "0"; if(d===1) return String(n); if(n===0) return "0"; const [a,b]=simp(n,d); return a+"/"+b; }
+function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function uniqChoices(ans, gens, n=4){
+  const set=new Set([String(ans)]);
+  let guard=0;
+  while(set.size<n && guard++<50){ try{ set.add(String(gens())); }catch(e){ set.add(String(ans)+"x"+set.size); } }
+  while(set.size<n) set.add(String(ans)+"#"+set.size);
+  return shuffle([...set]);
+}
+function genFracMul(lv){
+  const maxN=lv===1?5:lv===2?9:12, maxD=lv===1?6:lv===2?9:12;
+  const n1=rnd(1,maxN), d1=rnd(2,maxD), n2=rnd(1,maxN), d2=rnd(2,maxD);
+  const [an,ad]=simp(n1*n2,d1*d2); const ans=fracStr(an,ad);
+  const q=fracStr(n1,d1)+" × "+fracStr(n2,d2)+" = ?";
+  const choices=uniqChoices(ans,()=>{
+    const w=[fracStr(n1*n2,d1+d2),fracStr(n1+n2,d1*d2),fracStr(n1*d2,d1*n2),fracStr(Math.max(1,an+1),ad),fracStr(an,Math.max(1,ad+1))];
+    return w[rnd(0,w.length-1)];
+  });
+  return {topic:"frac_mul",q,ans,choices,hint:"先約分，再分子×分子、分母×分母。",speak:q};
+}
+function genFracDiv(lv){
+  const maxN=lv===1?5:lv===2?8:12, maxD=lv===1?6:lv===2?9:12;
+  const n1=rnd(1,maxN), d1=rnd(2,maxD), n2=rnd(1,maxN), d2=rnd(2,maxD);
+  const [an,ad]=simp(n1*d2,d1*n2); const ans=fracStr(an,ad);
+  const q=fracStr(n1,d1)+" ÷ "+fracStr(n2,d2)+" = ?";
+  const choices=uniqChoices(ans,()=>{
+    const w=[fracStr(n1*n2,d1*d2),fracStr(d1*n2,n1*d2),fracStr(n1*d2,d1*n2+1),fracStr(Math.max(1,an),Math.max(1,ad+1))];
+    return w[rnd(0,w.length-1)];
+  });
+  return {topic:"frac_div",q,ans,choices,hint:"除以分數＝乘以它的倒數。",speak:q};
+}
+function genDecMul(lv){
+  const aa = lv===1 ? rnd(1,9)/10 : lv===2 ? rnd(11,99)/10 : Math.round((rnd(11,99)/10)*10)/10;
+  const bb = lv===1 ? rnd(2,9) : lv===2 ? rnd(2,9)/10 : rnd(11,25)/10;
+  const a=Math.round(aa*1000)/1000, b=Math.round(bb*1000)/1000;
+  const ans=String(Math.round(a*b*1000)/1000);
+  const q=a+" × "+b+" = ?";
+  const choices=uniqChoices(ans,()=>String(Math.round((a*b+[-1,1,0.1,-0.1][rnd(0,3)])*1000)/1000));
+  return {topic:"dec_mul",q,ans,choices,hint:"小數乘法：先當整數乘，再數小數位。",speak:q};
+}
+function genDecDiv(lv){
+  const b = lv===1 ? rnd(2,9) : lv===2 ? (2+rnd(0,4)*0.5) : rnd(2,8)/2;
+  const quot = lv===1 ? rnd(2,9) : lv===2 ? rnd(2,12)/2 : rnd(15,35)/10;
+  const a=Math.round(b*quot*1000)/1000;
+  const ans=String(Math.round((a/b)*1000)/1000);
+  const q=a+" ÷ "+b+" = ?";
+  const choices=uniqChoices(ans,()=>String(Math.round((Number(ans)+[-1,1,0.5,-0.5][rnd(0,3)])*1000)/1000));
+  return {topic:"dec_div",q,ans,choices,hint:"小數除法：把除數變成整數再除。",speak:q};
+}
+function genIntAdd(lv){
+  const m=lv===1?20:lv===2?50:100; const a=rnd(1,m), b=rnd(1,m); const op=Math.random()<0.55?"+":"−";
+  const ans=String(op==="+"?a+b:a-b); const q=a+" "+op+" "+b+" = ?";
+  const choices=uniqChoices(ans,()=>String(Number(ans)+rnd(-6,6)));
+  return {topic:"int_add",q,ans,choices,hint:"對齊位值再計算。",speak:q};
+}
+function genIntMul(lv){
+  const a=rnd(2,lv===1?9:lv===2?12:15), b=rnd(2,lv===1?9:lv===2?12:15);
+  const ans=String(a*b), q=a+" × "+b+" = ?";
+  const choices=uniqChoices(ans,()=>String(a*b+rnd(-8,8)));
+  return {topic:"int_mul",q,ans,choices,hint:"回想乘法口訣。",speak:q};
+}
+function genIntDiv(lv){
+  const b=rnd(2,lv===1?9:12), quot=rnd(2,lv===1?9:12), a=b*quot;
+  const ans=String(quot), q=a+" ÷ "+b+" = ?";
+  const choices=uniqChoices(ans,()=>String(Math.max(1,quot+rnd(-3,3))));
+  return {topic:"int_div",q,ans,choices,hint:"想：什麼數乘以除數等於被除數？",speak:q};
+}
+const GEN={frac_mul:genFracMul,frac_div:genFracDiv,dec_mul:genDecMul,dec_div:genDecDiv,int_add:genIntAdd,int_mul:genIntMul,int_div:genIntDiv};
+function pickTopic(prefer){
+  const list=GRADE_TOPICS[S.grade]||GRADE_TOPICS.P5;
+  if(prefer && list.includes(prefer)) return prefer;
+  return list[rnd(0,list.length-1)];
+}
+function makeQuestion(opts){
+  opts=opts||{};
+  const sk=skillOf(); const lv=Math.min(3,Math.max(1,opts.level||sk.level||1));
+  const topic=pickTopic(opts.topic); const item=GEN[topic](lv);
+  item.id="q_"+Date.now()+"_"+rnd(100,999); item.level=lv; item.mode=opts.mode||"farm";
+  return item;
+}
+let qState=null;
+function canUseHint(){
+  if(!S.player) return false;
+  const sk=skillOf(), day=todayStr();
+  if(sk.hintDay!==day){ sk.hintDay=day; sk.hintUsed=0; }
+  return (S.player.inv&&S.player.inv.hint||0)>0 && (sk.hintUsed||0)<3;
+}
+async function useHintScroll(){
+  if(!qState||qState.hintShown) return;
+  if(!canUseHint()){ toast("今日提示已用晒，或者冇提示卷軸。"); return; }
+  const inv=S.player.inv, sk=skillOf();
+  const newHint=(inv.hint||0)-1;
+  try{
+    await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),{"inv/hint":newHint,"skill/hintDay":todayStr(),"skill/hintUsed":(sk.hintUsed||0)+1});
+    inv.hint=newHint; sk.hintUsed=(sk.hintUsed||0)+1; sk.hintDay=todayStr();
+    if($("rHint")) $("rHint").textContent=newHint;
+    qState.hintShown=true;
+    $("qHintBox").textContent=qState.item.hint||"慢慢計。";
+    $("qHintBox").classList.remove("hidden");
+    toast("用咗 1 張提示卷軸");
+  }catch(e){ console.error(e); toast("用唔到提示，請檢查網絡。"); }
+}
+if($("qSpeak")) $("qSpeak").onclick=function(){ if(qState&&qState.item) say(qState.item.speak||qState.item.q); };
+if($("qUseHint")) $("qUseHint").onclick=function(){ useHintScroll(); };
+
+function fillQModal(item, title, why){
+  $("qTitle").textContent=title||"答一條數學題";
+  $("qWhy").textContent=why||"";
+  $("qText").textContent=item.q;
+  $("qMeta").textContent=((TOPICS[item.topic]||{}).zh||item.topic||"")+" · 難度 "+(item.level||1);
+  $("qHintBox").classList.add("hidden");
+  $("qUseHint").disabled=!canUseHint();
+  const box=$("qChoices"); box.innerHTML="";
+  (item.choices||[]).forEach(function(ch){
+    const b=document.createElement("button");
+    b.className="btn-gold py-3 text-lg"; b.textContent=ch;
+    b.onclick=function(){ answerQuestion(ch); };
+    box.appendChild(b);
+  });
+  $("qModal").classList.remove("hidden");
+  if(["P1","P2"].includes(S.grade)) { try{ if(S.sound) say(item.speak||item.q); }catch(e){} }
+}
+function askQuestion(opts){
+  opts=opts||{};
+  return new Promise(function(resolve){
+    var item;
+    if(opts.fromBook){
+      var fb=opts.fromBook;
+      if(fb.topic && GEN[fb.topic]){
+        var neu=GEN[fb.topic](skillOf().level||1);
+        item=Object.assign({}, neu, {id:fb.id, bookId:fb.id, mode:opts.mode||"review"});
+      } else {
+        item=Object.assign({}, fb, {choices:fb.choices||uniqChoices(fb.ans,function(){return String(fb.ans)+rnd(1,5);}), mode:opts.mode||"review", bookId:fb.id});
+      }
+    } else item=makeQuestion(opts);
+    qState={item:item, resolve:resolve, started:Date.now(), hintShown:false};
+    fillQModal(item, opts.title, opts.why);
+  });
+}
+function askCustomQuestion(opts){
+  return new Promise(function(resolve){
+    var ans=String(opts.ans);
+    var dist=(opts.distractors||[]).map(String).filter(function(x){return x!==ans;});
+    while(dist.length<3) dist.push(String(Number(ans)+dist.length+1));
+    var choices=shuffle([ans].concat(dist.slice(0,3)));
+    var item={id:"cq_"+Date.now(), topic:opts.topic||"int_mul", q:opts.q, ans:ans, choices:choices, hint:opts.hint||"", speak:opts.q, mode:opts.mode||"farm", level:skillOf().level||1};
+    qState={item:item, resolve:resolve, started:Date.now(), hintShown:false};
+    fillQModal(item, opts.title, opts.why);
+  });
+}
+function requireQ(why, mode){ return askQuestion({why:why, mode:mode||"farm", title:"行動前答題"}); }
+
+async function logAnswer(item, ok, ms){
+  if(!S.key) return;
+  var id="log_"+Date.now()+"_"+rnd(10,99);
+  var row={qid:item.id||id, ok:ok, ms:ms|0, mode:item.mode||"farm", ts:Date.now(), topic:item.topic||"", level:item.level||1, q:String(item.q||"").slice(0,120), ans:String(item.ans||"")};
+  try{ await set(ref(db,"kingdom/logs/"+S.grade+"/"+S.key+"/"+id), row); }
+  catch(e){ console.warn("log failed",e); }
+  if(!S.player.logs) S.player.logs={}; S.player.logs[id]=row;
+}
+async function updateSkill(ok, topic){
+  if(!S.player||!topic) return;
+  var sk=skillOf();
+  if(ok){ sk.streakOk=(sk.streakOk||0)+1; sk.streakBad=0; if(sk.streakOk>=3){ sk.level=Math.min(3,(sk.level||1)+1); sk.streakOk=0; toast("難度提升到 "+sk.level+"！"); } }
+  else { sk.streakBad=(sk.streakBad||0)+1; sk.streakOk=0; if(sk.streakBad>=2){ sk.level=Math.max(1,(sk.level||1)-1); sk.streakBad=0; toast("難度調低到 "+sk.level); } }
+  var m=sk.mastery[topic]||{ok:0,n:0,stars:0};
+  m.n++; if(ok) m.ok++;
+  var rate=m.n? m.ok/m.n : 0;
+  m.stars = (rate>=0.9 && m.n>=5)?3:(rate>=0.75 && m.n>=4)?2:(rate>=0.5 && m.n>=3)?1:0;
+  sk.mastery[topic]=m;
+  var patch={level:sk.level,streakOk:sk.streakOk,streakBad:sk.streakBad};
+  patch["mastery/"+topic]=m;
+  try{ await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key+"/skill"), patch); }
+  catch(e){ console.warn(e); }
+}
+async function addWrong(item){
+  if(!S.player) return;
+  var book=wrongBook();
+  var id=item.bookId||item.id;
+  var cur=book[id]||{id:id, topic:item.topic, q:item.q, ans:item.ans, choices:item.choices, hint:item.hint, wrongAt:todayStr(), okLater:0, attempts:0, done:false};
+  cur.attempts=(cur.attempts||0)+1; cur.lastWrong=todayStr(); cur.done=false;
+  if(!cur.wrongAt) cur.wrongAt=todayStr();
+  book[id]=cur;
+  try{ await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key+"/wrong/"+id), cur); }catch(e){ console.warn(e); }
+}
+async function markWrongCorrect(item){
+  var book=wrongBook(); var id=item.bookId||item.id; var cur=book[id]; if(!cur||cur.done) return;
+  var day=todayStr();
+  cur.attempts=(cur.attempts||0)+1;
+  if(cur.wrongAt && cur.wrongAt < day){
+    cur.okLater=(cur.okLater||0)+1;
+    if(cur.okLater>=2){ cur.done=true; cur.clearedAt=day; toast("呢題你識咗喇，小學徒幫你剔出錯題本！",2800); }
+    else toast("隔日答啱！再啱 "+(2-cur.okLater)+" 次就可以移走。",2400);
+  } else {
+    toast("做得好！不過要隔日再答啱，先可以移出錯題本。",2800);
+  }
+  book[id]=cur;
+  try{ await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key+"/wrong/"+id), cur); }catch(e){ console.warn(e); }
+}
+async function answerQuestion(choice){
+  if(!qState) return;
+  var item=qState.item, resolve=qState.resolve, started=qState.started;
+  var ok=String(choice)===String(item.ans);
+  var ms=Date.now()-started;
+  Array.prototype.forEach.call($("qChoices").children, function(b){ b.disabled=true; });
+  await logAnswer(item, ok, ms);
+  await updateSkill(ok, item.topic);
+  if(ok){
+    if(item.mode==="review" || item.bookId) await markWrongCorrect(item);
+    $("qModal").classList.add("hidden"); qState=null; resolve(true);
+  } else {
+    await addWrong(item);
+    toast("唔啱！再試一次啦～",1800); say("唔啱，再試一次。");
+    Array.prototype.forEach.call($("qChoices").children, function(b){
+      b.disabled=false;
+      if(b.textContent===String(choice)) b.classList.add("opacity-40");
+    });
+  }
+}
+
+/* ---- 錯題本 ---- */
+function openWrongBook(){
+  var book=wrongBook();
+  var active=Object.values(book).filter(function(x){return x && !x.done;});
+  $("wrongSay").textContent = active.length ? ("小學徒：仲有 "+active.length+" 題要溫習。隔日答啱兩次先剔走！") : "小學徒：錯題本清空咗，好叻呀！";
+  var list=$("wrongList"); list.innerHTML="";
+  if(!active.length) list.innerHTML='<p class="parch p-4 text-center font-bold">暫時冇錯題。</p>';
+  active.forEach(function(w){
+    var row=document.createElement("div");
+    row.className="parch p-3";
+    row.innerHTML='<div class="font-black">'+(w.q||"（舊題）")+'</div>'+
+      '<div class="text-xs text-amber-900 mt-1">'+((TOPICS[w.topic]||{}).zh||w.topic||"")+" · 錯於 "+(w.wrongAt||"?")+" · 隔日答啱 "+(w.okLater||0)+"/2 · 嘗試 "+(w.attempts||0)+'</div>'+
+      '<button class="btn-gold w-full py-2 mt-2" data-wid="'+w.id+'">溫習呢題</button>';
+    list.appendChild(row);
+  });
+  list.onclick=async function(e){
+    var b=e.target.closest("button[data-wid]"); if(!b) return;
+    var w=wrongBook()[b.dataset.wid]; if(!w) return;
+    await askQuestion({fromBook:w, mode:"review", title:"錯題溫習", why:"小學徒陪你再試一次。"});
+    openWrongBook();
+  };
+  var sk=skillOf(); var box=$("masteryBox");
+  var keys=Object.keys(sk.mastery||{});
+  box.innerHTML = keys.length ? keys.map(function(t){
+    var m=sk.mastery[t]; var stars="★".repeat(m.stars||0)+"☆".repeat(3-(m.stars||0));
+    return '<div class="flex justify-between border-b border-amber-300 py-1"><span>'+((TOPICS[t]||{}).zh||t)+'</span><span>'+stars+' （'+(m.ok||0)+'/'+(m.n||0)+'）</span></div>';
+  }).join("") : "<p>未有答題紀錄。</p>";
+  show("s-wrong");
+}
+$("wrongBack").onclick=function(){ openHome(); };
+
+/* ---- 礦洞 ---- */
+var MINE_REWARDS=["種子×1","金幣+20","提示卷軸","金幣+40","💎 寶石（寶箱）"];
+var mineFloor=0;
+function openMine(){
+  mineFloor=0;
+  $("mGem").textContent=(S.player&&S.player.inv&&S.player.inv.gem)||0;
+  $("mineFloor").textContent="0";
+  $("mineSay").textContent="準備進入礦洞。每層答一題；愈深愈難。第5層要開寶箱鎖。";
+  $("mineRewardHint").textContent="";
+  var fl=$("mineFloors"); fl.innerHTML="";
+  for(var i=1;i<=5;i++){
+    var d=document.createElement("div");
+    d.className="parch p-2 text-center font-bold"; d.id="mf"+i;
+    d.textContent="第 "+i+" 層 · 獎勵："+(i===5?"寶箱鎖":"層內驚喜");
+    fl.appendChild(d);
+  }
+  $("mineGo").disabled=false; $("mineGo").textContent="開始／下一層";
+  show("s-mine");
+}
+$("mineBack").onclick=function(){ openHome(); };
+$("mineLamp").onclick=function(){
+  var n=toolCount("lamp");
+  if(n<1){ toast("你冇礦燈，去商店買啦！"); return; }
+  var next=Math.min(5, mineFloor+1);
+  $("mineRewardHint").textContent="礦燈顯示：下一層（第 "+next+" 層）獎勵預告 → "+MINE_REWARDS[next-1]+"（只係預告，唔會跳題）";
+  toast("用礦燈睇咗下一層獎勵（唔消耗道具，示範版）");
+};
+$("mineGo").onclick=async function(){
+  if(!S.player) return;
+  if(mineFloor>=5){ toast("今次礦洞已完成，返村莊再來啦！"); return; }
+  var next=mineFloor+1;
+  var lv=Math.min(3, (skillOf().level||1) + Math.floor((next-1)/2));
+  if(next<5){
+    var ok=await askQuestion({mode:"mine", title:"礦洞 · 第 "+next+" 層", why:"答啱先可以落下一層。答錯唔扣嘢。", level:lv});
+    if(!ok) return;
+    mineFloor=next; $("mineFloor").textContent=mineFloor;
+    var mf=$("mf"+mineFloor); if(mf) mf.textContent="第 "+mineFloor+" 層 ✅";
+    if(next===2 || next===4){
+      var inv=S.player.inv||(S.player.inv={}); var add=next===2?20:40; var ng=(inv.gold||0)+add;
+      try{ await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),{"inv/gold":ng}); inv.gold=ng; $("rGold").textContent=ng; }catch(e){}
+      toast("第 "+next+" 層通關！金幣 +"+add);
+    } else toast("第 "+next+" 層通關！");
+  } else {
+    var digits=[];
+    for(var i=0;i<3;i++){
+      var a=rnd(2,9), b=rnd(2,9), ans=a*b;
+      var ok2=await askCustomQuestion({
+        mode:"mine", title:"寶箱鎖 · 第 "+(i+1)+"/3 碼", why:"記住答案個位，之後要開鎖。",
+        q:a+" × "+b+" = ?", ans:String(ans), topic:"int_mul",
+        distractors:[ans+a,ans-b,a+b,ans+1], hint:"算出來後，個位數字會成為密碼之一。"
+      });
+      if(!ok2) return;
+      digits.push(ans%10);
+    }
+    var code=digits.join("");
+    var guessOk=await askCustomQuestion({
+      mode:"mine", title:"打開寶箱", why:"三個個位數字順次序組成密碼。",
+      q:"寶箱密碼係邊個？（三個個位：題1、題2、題3）", ans:code, topic:"int_mul",
+      distractors:[
+        digits.slice().reverse().join(""),
+        String((parseInt(code,10)+1)%1000).padStart(3,"0"),
+        String((parseInt(code,10)+10)%1000).padStart(3,"0")
+      ], hint:"把三次答案的個位依序排成三位數。"
+    });
+    if(!guessOk) return;
+    mineFloor=5; $("mineFloor").textContent="5";
+    var mf5=$("mf5"); if(mf5) mf5.textContent="第 5 層 ✅ 寶箱已開";
+    var inv2=S.player.inv||(S.player.inv={}); var ng2=(inv2.gem||0)+1;
+    try{ await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),{"inv/gem":ng2}); inv2.gem=ng2; $("mGem").textContent=ng2; $("rGem").textContent=ng2; }catch(e){ console.warn(e); }
+    toast("寶箱打開！獲得 1 顆寶石 💎",2800); say("寶石入袋！");
+    $("mineGo").textContent="已完成"; $("mineGo").disabled=true;
+  }
+};
+
+/* ---- 捉師父錯 ---- */
+function makeBoardPuzzle(lv){
+  var a=rnd(10,40), b=rnd(2,9), c=rnd(2,9);
+  var s0="計算：("+a+" + "+b+") × "+c;
+  if(Math.random()<0.5){
+    var bad1=a+" + "+b+" = "+(a+b+1);
+    return {steps:[s0, bad1, (a+b+1)+" × "+c+" = "+((a+b+1)*c)], wrong:1, explain:"第一步加錯："+a+"+"+b+" 應該係 "+(a+b)+"。"};
+  }
+  var s1=a+" + "+b+" = "+(a+b);
+  var s2_bad=(a+b)+" × "+c+" = "+((a+b)*c + c);
+  return {steps:[s0, s1, s2_bad], wrong:2, explain:"第二步乘錯："+(a+b)+"×"+c+" 應該係 "+((a+b)*c)+"。"};
+}
+function openBoard(){ renderBoard(); show("s-board"); }
+function renderBoard(){
+  var lv=skillOf().level||1;
+  var p=makeBoardPuzzle(lv);
+  $("boardSay").textContent="嘿嘿，我寫咗一條算式……入面有一步唔啱，你指吓邊一步錯？";
+  var box=$("boardSteps"); box.innerHTML="";
+  p.steps.forEach(function(s,i){
+    var b=document.createElement("button");
+    b.className="pick w-full py-3 text-left font-bold text-lg";
+    b.textContent = (i===0? "題目：":("步驟 "+i+"：")) + s;
+    if(i===0){ b.disabled=true; b.classList.add("opacity-80"); }
+    else {
+      b.onclick=async function(){
+        var ok = (i===p.wrong);
+        var item={id:"board_"+Date.now(), topic:pickTopic(), q:"捉師父錯："+p.steps.join(" / "), ans:String(p.wrong), mode:"board", level:lv};
+        await logAnswer(item, ok, 0);
+        await updateSkill(ok, item.topic);
+        if(ok){
+          toast("俾你發現咗！"+p.explain, 3000);
+          $("boardSay").textContent="咦？俾你發現咗！"+p.explain;
+          say("咦？俾你發現咗！");
+          var inv=S.player.inv||(S.player.inv={}); var ng=(inv.gold||0)+15;
+          try{ await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),{"inv/gold":ng}); inv.gold=ng; $("rGold").textContent=ng; }catch(e){}
+        } else {
+          await addWrong(Object.assign({}, item, {ans:String(p.wrong), choices:[String(p.wrong),"1","2","3"], hint:p.explain}));
+          toast("唔係呢步～再睇清楚！",2000);
+          $("boardSay").textContent="唔係呢步喔，再諗諗～";
+        }
+      };
+    }
+    box.appendChild(b);
+  });
+}
+$("boardBack").onclick=function(){ openHome(); };
+$("boardNew").onclick=function(){ renderBoard(); };
+
+/* ---- 單人遠征 ---- */
+var EXPED_NAMES=["林間入口","小河木橋","迷霧山洞","高地石台","寶藏祭壇"];
+var expedStage=0, expedActive=false;
+function openExped(){
+  expedStage=0; expedActive=true;
+  $("expedStage").textContent="0";
+  $("expedSay").textContent="小學徒：我哋一齊去遠征啦！5 關，答錯唔扣資源；遠征裡會抽 1–2 題錯題本。";
+  var box=$("expedStages"); box.innerHTML="";
+  EXPED_NAMES.forEach(function(n,i){
+    var d=document.createElement("div");
+    d.className="parch p-2 text-center text-xs font-bold"; d.id="ex"+i;
+    d.innerHTML='<div class="text-lg">'+(i+1)+"</div>"+n;
+    box.appendChild(d);
+  });
+  $("expedGo").disabled=false; $("expedGo").textContent="開始／下一關";
+  show("s-exped");
+}
+$("expedBack").onclick=function(){ expedActive=false; openHome(); };
+$("expedQuit").onclick=function(){ expedActive=false; openHome(); };
+$("expedGo").onclick=async function(){
+  if(!expedActive||!S.player) return;
+  if(expedStage>=5){ toast("遠征完成！返村莊休息啦。"); return; }
+  var next=expedStage+1;
+  var activeWrong=Object.values(wrongBook()).filter(function(x){return x && !x.done;});
+  var ok;
+  if((next===2 || next===4) && activeWrong.length){
+    var w=activeWrong[rnd(0,activeWrong.length-1)];
+    ok=await askQuestion({fromBook:w, mode:"exped", title:"遠征第 "+next+" 關（錯題）", why:"小學徒：呢題喺錯題本，一齊再試！"});
+  } else {
+    ok=await askQuestion({mode:"exped", title:"遠征第 "+next+" 關 · "+EXPED_NAMES[next-1], why:"答啱先去下一關。答錯唔扣資源。"});
+  }
+  if(!ok) return;
+  expedStage=next; $("expedStage").textContent=expedStage;
+  var el=$("ex"+(expedStage-1)); if(el) el.classList.add("on");
+  if(expedStage<5){ toast("第 "+expedStage+" 關通過！"); return; }
+  var inv=S.player.inv||(S.player.inv={});
+  var gem=(inv.gem||0)+1, stamp=(inv.stamp||0)+1, gold=(inv.gold||0)+50;
+  try{
+    await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key),{"inv/gem":gem,"inv/stamp":stamp,"inv/gold":gold});
+    inv.gem=gem; inv.stamp=stamp; inv.gold=gold;
+    $("rGem").textContent=gem; $("rGold").textContent=gold;
+  }catch(e){ console.warn(e); }
+  $("expedSay").textContent="小學徒：寶石入袋！我個袋就快爆喇！仲有 1 個王國印章。";
+  toast("遠征成功！寶石+1、印章+1、金幣+50",3000);
+  $("expedGo").disabled=true; $("expedGo").textContent="已完成";
+  expedActive=false;
+};
+
+/* ---- 老師後台示意 ---- */
+function openTeacher(){ show("s-teacher"); $("teacherPanel").classList.add("hidden"); $("teacherGate").classList.remove("hidden"); }
+$("teacherBack").onclick=function(){ show("s-title"); };
+$("teacherUnlock").onclick=function(){
+  var pw=($("teacherPw").value||"").trim();
+  if(pw!=="chuntok-demo"){ toast("通行碼不正確"); return; }
+  $("teacherGate").classList.add("hidden");
+  $("teacherPanel").classList.remove("hidden");
+  renderTeacherData();
+};
+$("saveSeason").onclick=function(){
+  try{ localStorage.setItem("ct_season", $("seasonTopic").value); localStorage.setItem("ct_mode", $("classMode").value); toast("已儲存本機設定"); }
+  catch(e){ toast("本機儲存失敗"); }
+};
+function renderTeacherData(){
+  var box=$("teacherData");
+  if(!S.player || !S.key){
+    box.textContent="尚未以學生身份登入。可先登入再回來查看「目前學生」答題摘要。（全班數據需正式老師 Firebase 帳戶／admins，本示意版不讀取其他學生。）";
+    return;
+  }
+  var sk=skillOf(); var book=wrongBook();
+  var logs=Object.values(S.player.logs||{});
+  var ok=logs.filter(function(l){return l.ok;}).length;
+  var lines=[
+    "學生座位："+seatLabel(),
+    "難度："+(sk.level||1),
+    "答題日誌（此機曾寫入）："+logs.length+"（啱 "+ok+"）",
+    "錯題本未清："+Object.values(book).filter(function(x){return !x.done;}).length,
+    "",
+    "掌握度："
+  ];
+  Object.keys(sk.mastery||{}).forEach(function(t){
+    var m=sk.mastery[t];
+    lines.push("- "+((TOPICS[t]||{}).zh||t)+": "+m.ok+"/"+m.n+" 星"+m.stars);
+  });
+  box.textContent=lines.join("\n");
+}
+$("exportCsv").onclick=function(){
+  var logs=Object.entries(S.player&&S.player.logs||{});
+  var rows=["id,ok,ms,mode,ts,topic,level,q,ans"];
+  logs.forEach(function(pair){
+    var id=pair[0], l=pair[1];
+    var q=String(l.q||"").replace(/"/g,"'");
+    rows.push([id,l.ok,l.ms,l.mode,l.ts,l.topic,l.level,'"'+q+'"',l.ans].join(","));
+  });
+  var blob=new Blob([rows.join("\n")],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="真鐸物語_logs_"+(S.key||"local")+".csv"; a.click();
+  toast("已匯出 CSV");
+};
+
+/* magic watering can helper (可用於日後背包按鈕) */
+async function useMagicCan(){
+  if(toolCount("can")<1){ toast("你冇魔法花灑"); return; }
+  if(!(await requireQ("用魔法花灑前，都要答一條題！","farm"))) return;
+  var f=farmData(); var patch={}; var n=0;
+  for(var i=0;i<FARM_OPEN;i++){
+    var k="p"+i, d=f[k];
+    if(d && d.st==="planted" && !d.wet && !isRipe(d)){ patch[k]=Object.assign({},d,{wet:true}); n++; }
+  }
+  if(!n){ toast("冇需要淋水嘅作物"); return; }
+  try{
+    await update(ref(db,"kingdom/players/"+S.grade+"/"+S.key+"/farm"), patch);
+    Object.assign(f, patch);
+    var grown=0; try{ grown=await growCrops(); }catch(e){}
+    if(S.plots) S.plots.forEach(function(b,j){ paintPlot(j); }); farmTip();
+    toast("魔法花灑淋咗 "+n+" 格！"+(grown?grown+" 格長大咗。":""));
+  }catch(e){ toast("用唔到花灑，請檢查網絡"); }
+}
+
+console.log("[真鐸物語] stage3-5 engine ready");
+
+</script>
+</body>
+</html>
