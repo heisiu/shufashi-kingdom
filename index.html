@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<title>數法師王國</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+html,body{height:100%}
+body{font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;background:#1f2a44;color:#3b210c;-webkit-tap-highlight-color:transparent}
+.wood{background:linear-gradient(#7a4a24,#5b3416);border:3px solid #3b210c;box-shadow:inset 0 2px 0 #a86a3a,0 4px 0 #2a1607;color:#ffe6a8}
+.parch{background:linear-gradient(#fbf1d6,#efdcae);border:3px solid #8a5a2b;box-shadow:0 6px 0 #5b3416;border-radius:18px}
+.btn-gold{background:linear-gradient(#ffd75a,#e8a91a);border:3px solid #7a4a10;box-shadow:0 4px 0 #5b3416;color:#3b210c;font-weight:800;border-radius:14px;transition:transform .05s}
+.btn-gold:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #5b3416}
+.btn-gold:disabled{filter:grayscale(.9);opacity:.55}
+.btn-wood{background:linear-gradient(#8a5a2b,#6b4020);border:3px solid #3b210c;color:#ffe6a8;font-weight:700;border-radius:12px;box-shadow:0 3px 0 #2a1607}
+.pick{background:#fff8e6;border:3px solid #c9a56b;color:#5b3416;font-weight:700;border-radius:12px}
+.pick.on{background:#ffd75a;border-color:#7a4a10;box-shadow:inset 0 0 0 2px #fff}
+.pick:disabled{opacity:.45}
+.screen{display:none}.screen.active{display:flex}
+.sprite{background-repeat:no-repeat;image-rendering:pixelated;background-color:#cfe8c4}
+.bubble{position:relative;background:#fffdf5;border:3px solid #5b3416;border-radius:16px}
+.bubble:after{content:"";position:absolute;left:-14px;bottom:18px;border:8px solid transparent;border-right-color:#5b3416}
+.lock{position:absolute;top:6px;right:8px;font-size:12px;background:#3b210c;color:#ffe6a8;border-radius:8px;padding:1px 6px}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .25s ease-out}
+</style>
+</head>
+<body>
+<button id="soundBtn" class="btn-wood fixed z-50 px-3 py-2 text-sm" style="top:calc(env(safe-area-inset-top) + 10px);left:10px">🔇 讀音：關</button>
+
+<div id="app" class="max-w-md mx-auto min-h-full relative">
+
+  <!-- 開場 -->
+  <section id="s-title" class="screen active flex-col items-center justify-between min-h-screen px-5 pb-10 pt-24"
+    style="background:url('https://heisiu.github.io/shufashi-kingdom/img/scene/title.webp') center/cover,linear-gradient(#f9c76b,#7cc06a 60%,#3d7a3a)">
+    <div class="text-center pop">
+      <h1 class="text-5xl font-black tracking-widest" style="color:#ffe27a;text-shadow:0 4px 0 #5b3416,0 0 12px #3b210c">數法師王國</h1>
+      <p class="mt-3 text-lg font-bold text-white" style="text-shadow:0 2px 3px #000">同流浪數學巫師一齊種田計數！</p>
+    </div>
+    <button id="startBtn" class="btn-gold w-full py-4 text-2xl">開始冒險</button>
+  </section>
+
+  <!-- 登入 -->
+  <section id="s-login" class="screen flex-col min-h-screen px-4 pt-16 pb-6 gap-4">
+    <div class="parch p-4">
+      <h2 class="text-2xl font-black mb-1">登入王國</h2>
+      <p class="text-sm text-amber-900 read-target">請揀你嘅年級、班別同學號，然後撳「登入」。</p>
+      <h3 class="font-bold mt-3 mb-2">年級</h3>
+      <div id="gradeRow" class="grid grid-cols-6 gap-2"></div>
+      <h3 class="font-bold mt-4 mb-2">班別</h3>
+      <div id="classRow" class="grid grid-cols-3 gap-3"></div>
+      <h3 class="font-bold mt-4 mb-2">學號</h3>
+      <div id="noGrid" class="grid grid-cols-8 gap-1.5"></div>
+    </div>
+    <div class="wood rounded-2xl p-3 flex items-center justify-between">
+      <span id="loginSummary" class="text-lg font-bold">未揀班別同學號</span>
+      <button id="loginBtn" class="btn-gold px-6 py-2 text-xl" disabled>登入</button>
+    </div>
+    <p id="loginErr" class="hidden parch p-3 text-red-700 font-bold text-center"></p>
+  </section>
+
+  <!-- 建立角色 -->
+  <section id="s-create" class="screen flex-col min-h-screen px-4 pt-16 pb-6 gap-4">
+    <div class="parch p-4">
+      <h2 id="createTitle" class="text-2xl font-black mb-1">揀你嘅角色</h2>
+      <p class="text-sm text-amber-900">揀一個你鍾意嘅角色，再砌一個暱稱。</p>
+      <div id="charGrid" class="grid grid-cols-4 gap-2 mt-3"></div>
+    </div>
+    <div class="parch p-4">
+      <h3 class="font-bold mb-2">暱稱（第一部分）</h3>
+      <div id="adjRow" class="flex flex-wrap gap-2"></div>
+      <h3 class="font-bold mt-3 mb-2">暱稱（第二部分）</h3>
+      <div id="nounRow" class="flex flex-wrap gap-2"></div>
+    </div>
+    <div class="wood rounded-2xl p-3 flex items-center gap-3">
+      <div id="previewAvatar" class="w-14 h-14 rounded-xl sprite border-2 border-amber-200 shrink-0"></div>
+      <div class="flex-1 min-w-0">
+        <div id="previewSeat" class="text-sm opacity-80"></div>
+        <div id="previewNick" class="font-black text-lg truncate">未揀暱稱</div>
+      </div>
+      <button id="createBtn" class="btn-gold px-4 py-2 text-lg" disabled>確認</button>
+    </div>
+    <button id="createCancel" class="hidden btn-wood py-2">返回</button>
+    <p id="createErr" class="hidden parch p-3 text-red-700 font-bold text-center"></p>
+  </section>
+
+  <!-- 主畫面 -->
+  <section id="s-home" class="screen flex-col min-h-screen">
+    <header class="wood rounded-b-2xl px-3 pt-14 pb-3">
+      <div class="flex items-center gap-3">
+        <div id="homeAvatar" class="w-14 h-14 rounded-xl sprite border-2 border-amber-200 shrink-0"></div>
+        <div class="flex-1 min-w-0">
+          <div id="homeSeat" class="text-sm opacity-80"></div>
+          <div id="homeNick" class="font-black text-xl truncate"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-3 text-center font-bold">
+        <div class="bg-black/25 rounded-lg py-1">🪙 <span id="rGold">0</span></div>
+        <div class="bg-black/25 rounded-lg py-1">💎 <span id="rGem">0</span></div>
+        <div class="bg-black/25 rounded-lg py-1">📜 <span id="rHint">0</span></div>
+      </div>
+    </header>
+    <div class="flex-1 relative px-4 py-5"
+      style="background:url('https://heisiu.github.io/shufashi-kingdom/img/scene/village.webp') center/cover,linear-gradient(#9fd4f0,#8bc46a 45%,#5c9a45)">
+      <div class="flex items-end gap-3 mb-5">
+        <div id="wizardBox" class="w-24 h-28 shrink-0 flex items-end justify-center"></div>
+        <div class="bubble p-3 flex-1 text-base font-bold pop" id="wizardSay"></div>
+      </div>
+      <div id="menuGrid" class="grid grid-cols-3 gap-3"></div>
+      <div class="grid grid-cols-2 gap-3 mt-6">
+        <button id="editCharBtn" class="btn-wood py-2">換角色／暱稱</button>
+        <button id="logoutBtn" class="btn-wood py-2">登出</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="busy" class="hidden fixed inset-0 z-40 bg-black/60 flex items-center justify-center">
+  <div class="parch px-6 py-5 text-center font-bold text-lg"><div class="text-4xl mb-2 animate-bounce">🧙</div><span id="busyText">連接緊王國……</span></div>
+</div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-50 parch px-4 py-3 font-bold text-center max-w-xs"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, get, set, update, remove, serverTimestamp, onValue, forceWebSockets } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+forceWebSockets();
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCIdcABexA-UCulv3eMosq6J0KXV2Eo0Ac",
+  authDomain: "shufashi-kingdom.firebaseapp.com",
+  databaseURL: "https://shufashi-kingdom-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "shufashi-kingdom",
+  storageBucket: "shufashi-kingdom.firebasestorage.app",
+  messagingSenderId: "891845642080",
+  appId: "1:891845642080:web:416a2612043c0c174d4005"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const IMG = "https://heisiu.github.io/shufashi-kingdom/img/";
+const SPRITE = { url: IMG + "char/players.webp", cols: 4, rows: 2 };
+const GRADES = ["P1","P2","P3","P4","P5","P6"];
+const OPEN_GRADES = ["P5"];
+const CLASSES = [{id:"seun",zh:"信"},{id:"mong",zh:"望"},{id:"oi",zh:"愛"}];
+const CHARS = ["阿農","小晴","阿石","小星","阿森","小月","阿海","小花"];
+const CHAR_EMOJI = ["👦🏻","👧🏻","👦🏽","👧🏽","🧑🏻","👩🏻","🧑🏽","👩🏽"];
+const ADJ = ["勇敢嘅","聰明嘅","快樂嘅","閃亮嘅","神奇嘅","努力嘅","好奇嘅","溫柔嘅","敏捷嘅","細心嘅"];
+const NOUN = ["南瓜","小麥","蘿蔔","紅蘿蔔","貓頭鷹","小雞","星星","水晶","間尺","算盤"];
+const SEAT_TTL = 600000, HEARTBEAT = 180000;
+
+const S = { grade:"P5", cls:null, no:null, uid:null, key:null, player:null, offset:0, sound:false, hb:null, spriteOk:true, char:null, adj:null, noun:null, editing:false };
+const $ = id => document.getElementById(id);
+
+// ---------- 小工具 ----------
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+function toast(msg, ms=2200){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add("hidden"),ms); }
+function busy(on, text="連接緊王國……"){ $("busyText").textContent=text; $("busy").classList.toggle("hidden",!on); }
+function clsZh(id){ return (CLASSES.find(c=>c.id===id)||{}).zh||""; }
+function seatLabel(){ return `${S.grade.slice(1)}${clsZh(S.cls)} ${S.no}號`; }
+function nowServer(){ return Date.now()+S.offset; }
+
+// ---------- 讀音 ----------
+function renderSound(){ $("soundBtn").textContent = S.sound ? "🔊 讀音：開" : "🔇 讀音：關"; }
+S.sound = store.get("sfk_sound")==="1"; renderSound();
+$("soundBtn").onclick = ()=>{ S.sound=!S.sound; store.set("sfk_sound",S.sound?"1":"0"); renderSound(); if(S.sound) say("讀音已經開咗"); else stopSay(); };
+function stopSay(){ try{ window.sayoSpeak?.stop?.(); }catch(e){} }
+async function say(text){
+  if(!S.sound||!text) return;
+  stopSay();
+  try{
+    if(window.sayoSpeak){ const r = await window.sayoSpeak.play(text); if(r&&r.error){ console.warn(r.error); if(r.code!=="blocked-text") toast("讀音未準備好，請稍後再試"); } }
+  }catch(e){ console.warn("讀音失敗",e); }
+}
+
+// ---------- 角色圖 ----------
+const probe=new Image(); probe.onerror=()=>{ S.spriteOk=false; refreshAvatars(); }; probe.src=SPRITE.url;
+function paintAvatar(el,i){
+  if(i==null){ el.style.backgroundImage=""; el.textContent=""; return; }
+  if(S.spriteOk){
+    const c=i%SPRITE.cols, r=Math.floor(i/SPRITE.cols);
+    el.textContent="";
+    el.style.backgroundImage=`url('${SPRITE.url}')`;
+    el.style.backgroundSize=`${SPRITE.cols*100}% ${SPRITE.rows*100}%`;
+    el.style.backgroundPosition=`${SPRITE.cols>1?c/(SPRITE.cols-1)*100:0}% ${SPRITE.rows>1?r/(SPRITE.rows-1)*100:0}%`;
+  }else{
+    el.style.backgroundImage=""; el.className=el.className.replace(" emoji","")+" emoji";
+    el.innerHTML=`<span style="display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:2rem">${CHAR_EMOJI[i]}</span>`;
+  }
+}
+function refreshAvatars(){
+  document.querySelectorAll("[data-char]").forEach(el=>paintAvatar(el.querySelector(".av"),+el.dataset.char));
+  paintAvatar($("previewAvatar"),S.char);
+  if(S.player?.profile) paintAvatar($("homeAvatar"),S.player.profile.char);
+}
+
+// ---------- 畫面切換 ----------
+function show(id, readText){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  window.scrollTo(0,0);
+  if(readText) say(readText);
+}
+
+// ---------- 開場 ----------
+$("startBtn").onclick=()=>{ buildLogin(); show("s-login","請揀你嘅班別同學號，然後撳登入。"); };
+
+// ---------- 登入 ----------
+function buildLogin(){
+  const gr=$("gradeRow"); gr.innerHTML="";
+  GRADES.forEach(g=>{
+    const b=document.createElement("button");
+    const open=OPEN_GRADES.includes(g);
+    b.className="pick py-2 text-sm"+(g===S.grade?" on":"");
+    b.textContent=open?`${g.slice(1)}年級`:`🔒${g.slice(1)}`;
+    b.disabled=!open;
+    b.onclick=()=>{ S.grade=g; buildLogin(); };
+    gr.appendChild(b);
+  });
+  const cr=$("classRow"); cr.innerHTML="";
+  CLASSES.forEach(c=>{
+    const b=document.createElement("button");
+    b.className="pick py-3 text-2xl"+(S.cls===c.id?" on":"");
+    b.textContent=`${S.grade.slice(1)}${c.zh}`;
+    b.onclick=()=>{ S.cls=c.id; buildLogin(); say(`${S.grade.slice(1)}${c.zh}`); };
+    cr.appendChild(b);
+  });
+  const ng=$("noGrid"); ng.innerHTML="";
+  for(let n=1;n<=40;n++){
+    const b=document.createElement("button");
+    b.className="pick py-2 text-base"+(S.no===n?" on":"");
+    b.textContent=n;
+    b.onclick=()=>{ S.no=n; buildLogin(); say(`${n}號`); };
+    ng.appendChild(b);
+  }
+  const ready=S.cls&&S.no;
+  $("loginSummary").textContent = ready ? seatLabel() : (S.cls?"請揀學號":"未揀班別同學號");
+  $("loginBtn").disabled=!ready;
+}
+function loginError(msg){ const e=$("loginErr"); e.textContent=msg; e.classList.remove("hidden"); say(msg); }
+
+$("loginBtn").onclick=async()=>{
+  $("loginErr").classList.add("hidden");
+  $("loginBtn").disabled=true; busy(true);
+  try{
+    if(!auth.currentUser) await signInAnonymously(auth);
+    S.uid=auth.currentUser.uid;
+    watchOffset();
+    const open=(await get(ref(db,"kingdom/config/open"))).val();
+    if(open===false) throw {code:"closed"};
+    S.key=`${S.cls}-${S.no}`;
+    const seatRef=ref(db,`kingdom/seats/${S.grade}/${S.key}`);
+    const seat=(await get(seatRef)).val();
+    if(seat && seat.uid!==S.uid && seat.at > nowServer()-SEAT_TTL){
+      throw {code:"taken", mins:Math.max(1,Math.ceil((seat.at+SEAT_TTL-nowServer())/60000))};
+    }
+    await set(seatRef,{uid:S.uid, at:serverTimestamp()});
+    const snap=await get(ref(db,`kingdom/players/${S.grade}/${S.key}`));
+    S.player=snap.val();
+    startHeartbeat();
+    busy(false);
+    if(!S.player||!S.player.profile) openCreate(false); else openHome();
+  }catch(e){
+    busy(false); console.error(e);
+    const c=e.code||"";
+    if(c==="closed") loginError("數法師王國暫時休息緊，請遲啲再嚟。");
+    else if(c==="taken") loginError(`${seatLabel()} 喺另一部機登入緊。請大約 ${e.mins} 分鐘後再試，或者搵老師幫手。`);
+    else if(/PERMISSION_DENIED|permission/i.test(c+(e.message||""))) loginError(`${seatLabel()} 暫時登入唔到，可能喺另一部機用緊。請搵老師幫手。`);
+    else if(/operation-not-allowed|admin-restricted/.test(c)) loginError("王國未開放學生登入（老師：請喺 Firebase 開啟匿名登入）。");
+    else if(/network/i.test(c+(e.message||""))) loginError("連接唔到網絡，請檢查 Wi-Fi 再試。");
+    else loginError("登入失敗，請再試一次。");
+  }finally{ $("loginBtn").disabled=!(S.cls&&S.no); }
+};
+
+// ---------- 座位心跳 ----------
+function seatRef(){ return ref(db,`kingdom/seats/${S.grade}/${S.key}`); }
+async function beat(){
+  if(!S.key) return;
+  try{ await set(seatRef(),{uid:S.uid, at:serverTimestamp()}); }
+  catch(e){ console.error(e); kicked(); }
+}
+function startHeartbeat(){ clearInterval(S.hb); S.hb=setInterval(beat,HEARTBEAT); }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && S.key) beat(); });
+function kicked(){
+  clearInterval(S.hb); S.key=null; S.player=null;
+  buildLogin(); show("s-login");
+  loginError("你已經喺另一部機登入咗，或者老師幫你登出咗。請重新登入。");
+}
+let offsetOn=false;
+function watchOffset(){ if(offsetOn) return; offsetOn=true; try{ onValue(ref(db,".info/serverTimeOffset"),s=>{ S.offset=s.val()||0; },e=>console.warn("時間同步失敗",e)); }catch(e){ console.warn("時間同步失敗",e); } }
+
+// ---------- 建立／修改角色 ----------
+function openCreate(editing){
+  S.editing=editing;
+  const p=S.player?.profile;
+  S.char = editing&&p ? p.char : null;
+  S.adj = editing&&p ? p.adj : null;
+  S.noun = editing&&p ? p.noun : null;
+  $("createTitle").textContent = editing ? "換角色／暱稱" : "揀你嘅角色";
+  $("createCancel").classList.toggle("hidden",!editing);
+  $("createErr").classList.add("hidden");
+  $("previewSeat").textContent=seatLabel();
+  buildCreate();
+  show("s-create","揀一個你鍾意嘅角色，再砌一個暱稱。");
+}
+function buildCreate(){
+  const g=$("charGrid"); g.innerHTML="";
+  CHARS.forEach((name,i)=>{
+    const b=document.createElement("button");
+    b.dataset.char=i;
+    b.className="pick p-1.5 flex flex-col items-center"+(S.char===i?" on":"");
+    b.innerHTML=`<div class="av w-full aspect-square rounded-lg sprite"></div><span class="text-sm mt-1">${name}</span>`;
+    b.onclick=()=>{ S.char=i; buildCreate(); say(name); };
+    g.appendChild(b);
+    paintAvatar(b.querySelector(".av"),i);
+  });
+  const chips=(host,list,key)=>{
+    host.innerHTML="";
+    list.forEach(w=>{
+      const b=document.createElement("button");
+      b.className="pick px-3 py-1.5"+(S[key]===w?" on":"");
+      b.textContent=w;
+      b.onclick=()=>{ S[key]=w; buildCreate(); say(w); };
+      host.appendChild(b);
+    });
+  };
+  chips($("adjRow"),ADJ,"adj"); chips($("nounRow"),NOUN,"noun");
+  paintAvatar($("previewAvatar"),S.char);
+  $("previewNick").textContent = (S.adj||"")+(S.noun||"") || "未揀暱稱";
+  $("createBtn").disabled = !(S.char!=null && S.adj && S.noun);
+}
+$("createCancel").onclick=()=>openHome();
+$("createBtn").onclick=async()=>{
+  $("createBtn").disabled=true; busy(true,"儲存緊你嘅角色……");
+  const base=`kingdom/players/${S.grade}/${S.key}`;
+  const profile={ char:S.char, adj:S.adj, noun:S.noun, nick:S.adj+S.noun, cls:S.cls, no:S.no };
+  try{
+    if(S.player?.profile){
+      await update(ref(db,base+"/profile"),profile);
+      S.player.profile={...S.player.profile,...profile};
+    }else{
+      const fresh={ profile:{...profile, created:serverTimestamp()}, inv:{gold:100,gem:0,hint:3}, lv:1, lastSeen:serverTimestamp() };
+      await set(ref(db,base),fresh);
+      S.player={ profile, inv:{gold:100,gem:0,hint:3}, lv:1 };
+    }
+    busy(false); openHome(!S.editing);
+  }catch(e){
+    busy(false); console.error(e);
+    const el=$("createErr"); el.textContent="儲存唔到，請檢查網絡再試。"; el.classList.remove("hidden");
+    $("createBtn").disabled=false;
+  }
+};
+
+// ---------- 主畫面 ----------
+const MENU=[
+  {ic:"🌱",zh:"農田"},{ic:"⛏️",zh:"礦洞"},{ic:"🧙",zh:"巫師黑板"},
+  {ic:"📕",zh:"錯題本"},{ic:"🛒",zh:"商店"},{ic:"🗺️",zh:"遠征"}
+];
+function buildWizard(){
+  const box=$("wizardBox"); if(box.dataset.done) return; box.dataset.done=1;
+  const img=new Image(); img.alt="流浪數學巫師"; img.className="max-h-full max-w-full"; img.style.imageRendering="pixelated";
+  img.onerror=()=>{ box.innerHTML='<span style="font-size:4rem">🧙‍♂️</span>'; };
+  img.src=IMG+"char/wizard.webp"; box.appendChild(img);
+}
+function openHome(isNew){
+  const p=S.player.profile, inv=S.player.inv||{};
+  paintAvatar($("homeAvatar"),p.char);
+  $("homeSeat").textContent=seatLabel();
+  $("homeNick").textContent=p.nick;
+  $("rGold").textContent=inv.gold??0; $("rGem").textContent=inv.gem??0; $("rHint").textContent=inv.hint??0;
+  buildWizard();
+  const line = isNew ? `歡迎加入數法師王國，${p.nick}！我係流浪數學巫師，之後一齊種田計數啦！`
+                     : `歡迎返嚟，${p.nick}！今日都一齊努力計數啦！`;
+  $("wizardSay").textContent=line;
+  const g=$("menuGrid"); g.innerHTML="";
+  MENU.forEach(m=>{
+    const b=document.createElement("button");
+    b.className="parch relative py-4 flex flex-col items-center gap-1";
+    b.innerHTML=`<span class="lock">即將開放</span><span class="text-4xl">${m.ic}</span><span class="font-black">${m.zh}</span>`;
+    b.onclick=()=>{ toast(`「${m.zh}」下一個版本就會開放！`); say(`${m.zh}，下一個版本就會開放`); };
+    g.appendChild(b);
+  });
+  update(ref(db,`kingdom/players/${S.grade}/${S.key}`),{lastSeen:serverTimestamp()}).catch(e=>console.warn(e));
+  show("s-home",line);
+}
+$("editCharBtn").onclick=()=>openCreate(true);
+$("logoutBtn").onclick=async()=>{
+  if(!confirm("確定要登出？")) return;
+  busy(true,"登出緊……");
+  clearInterval(S.hb);
+  try{ await remove(seatRef()); }catch(e){ console.warn("清除座位失敗",e); }
+  S.key=null; S.player=null; S.no=null;
+  busy(false); buildLogin(); show("s-login"); toast("已經登出");
+};
+</script>
+</body>
+</html>
